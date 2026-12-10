@@ -122,8 +122,8 @@ func GetPageCount(ip, community string, timeout int) (int, error) {
 }
 
 // GetPrinterInfo получает имя и модель принтера.
-// Использует несколько OID с fallback, т.к. Kyocera часто
-// оставляет sysName пустым, а sysDescr слишком общий.
+// Использует SNMP Walk для таблицы hrDeviceDescr, т.к. Kyocera
+// часто оставляет sysName пустым, а sysDescr слишком общий.
 func GetPrinterInfo(ip, community string, timeout int) (name, model string, err error) {
 	if err := ValidateIP(ip); err != nil {
 		return "", "", err
@@ -135,35 +135,60 @@ func GetPrinterInfo(ip, community string, timeout int) (name, model string, err 
 	}
 	defer client.Conn.Close()
 
-	oids := []string{OIDSysName, OIDSysDescr, OIDHrDevice, OIDPrinterNm, OIDLocation}
-	result, err := client.Get(oids)
+	// 1. Получаем базовую информацию (sysName, sysDescr, sysLocation)
+	basicOIDs := []string{OIDSysName, OIDSysDescr, OIDLocation}
+	result, err := client.Get(basicOIDs)
 	if err != nil {
 		return "", "", fmt.Errorf("SNMP запрос не удался: %w", err)
 	}
 
-	if len(result.Variables) < len(oids) {
+	if len(result.Variables) < len(basicOIDs) {
 		return "", "", fmt.Errorf("принтер вернул неполный ответ")
 	}
 
-	// Имя: sysName → prtGeneralPrinterName → IP
+	// Имя: sysName → sysLocation → IP
 	name = strings.TrimSpace(extractString(result.Variables[0]))
-	if name == "" {
-		name = strings.TrimSpace(extractString(result.Variables[3]))
+	location := strings.TrimSpace(extractString(result.Variables[2]))
+	if name == "" && location != "" {
+		name = location
 	}
 	if name == "" {
 		name = ip
 	}
 
-	// Модель: hrDeviceDescr (самый точный для Kyocera) → sysDescr → prtGeneralPrinterName
-	model = strings.TrimSpace(extractString(result.Variables[2]))
-	if model == "" || !strings.Contains(strings.ToLower(model), "kyocera") {
-		descr := strings.TrimSpace(extractString(result.Variables[1]))
-		if descr != "" && strings.Contains(strings.ToLower(descr), "kyocera") {
-			model = descr
+	// 2. Делаем SNMP Walk по таблице hrDeviceDescr для поиска модели
+	// Таблица: 1.3.6.1.2.1.25.3.2.1.3 (hrDeviceDescr)
+	modelOID := "1.3.6.1.2.1.25.3.2.1.3"
+	err = client.BulkWalk(modelOID, func(pdu gosnmp.SnmpPDU) error {
+		value := strings.TrimSpace(extractString(pdu))
+		// Ищем значение, содержащее "Kyocera" или "ECOSYS" или "TASKalfa"
+		lowerValue := strings.ToLower(value)
+		if strings.Contains(lowerValue, "kyocera") ||
+			strings.Contains(lowerValue, "ecosys") ||
+			strings.Contains(lowerValue, "taskalfa") {
+			model = value
+			return fmt.Errorf("found") // Прерываем walk, когда нашли
+		}
+		return nil
+	})
+
+	// Если BulkWalk вернул ошибку "found" — это нормально, мы нашли модель
+	if err != nil && err.Error() != "found" {
+		// Если walk не удался, пробуем обычный Get
+		modelResult, getErr := client.Get([]string{OIDHrDevice})
+		if getErr == nil && len(modelResult.Variables) > 0 {
+			model = strings.TrimSpace(extractString(modelResult.Variables[0]))
 		}
 	}
+
+	// Fallback: если модель не найдена, используем sysDescr
 	if model == "" {
-		model = "Неизвестная модель"
+		sysDescr := strings.TrimSpace(extractString(result.Variables[1]))
+		if sysDescr != "" && strings.Contains(strings.ToLower(sysDescr), "kyocera") {
+			model = sysDescr
+		} else {
+			model = "Неизвестная модель"
+		}
 	}
 
 	return name, model, nil
