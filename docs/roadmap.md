@@ -83,10 +83,10 @@
 
 #### 1.3 Генерация отчётов (internal/report/)
 
-- Функция GenerateHTMLReport(printers []Printer) (string, error)
-- Шаблон HTML с CSS для печати (@media print)
-- Показ дельты за период (разница между снимками)
-- Unit-тесты
+- ~~Функция GenerateHTMLReport(printers []Printer) (string, error)~~
+- ~~Шаблон HTML с CSS для печати (@media print)~~
+- ~~Показ дельты за период (разница между снимками)~~
+- ~~Unit-тесты~~
 
 #### 1.4 Локализация (internal/i18n/)
 
