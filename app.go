@@ -118,25 +118,30 @@ func (a *App) GetPrinters() []PrinterDTO {
 	return result
 }
 
-// AddPrinter добавляет новый принтер
-func (a *App) AddPrinter(ip, name, model, community string, timeout int) error {
-	if err := snmp.ValidateIP(ip); err != nil {
+// AddPrinter добавляет новый принтер (через DTO, чтобы пороги сохранялись)
+func (a *App) AddPrinter(dto PrinterUpdateDTO) error {
+	if err := snmp.ValidateIP(dto.IP); err != nil {
 		return err
 	}
 
 	p := storage.Printer{
-		IP:        ip,
-		Name:      name,
-		Model:     model,
-		Community: community,
-		Timeout:   timeout,
+		IP:        dto.IP,
+		Name:      dto.Name,
+		Model:     dto.Model,
+		Community: dto.Community,
+		Timeout:   dto.Timeout,
+		Thresholds: storage.ThresholdConfig{
+			Enabled:  dto.Enabled,
+			Warning:  dto.Warning,
+			Critical: dto.Critical,
+		},
 	}
 
 	if err := a.store.AddPrinter(p); err != nil {
 		return err
 	}
 
-	logger.Info("Принтер добавлен", "ip", ip, "name", name)
+	logger.Info("Принтер добавлен", "ip", dto.IP, "name", dto.Name)
 	return nil
 }
 

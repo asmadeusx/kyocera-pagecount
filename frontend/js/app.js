@@ -217,14 +217,16 @@ async function savePrinter() {
     const critical = parseInt(document.getElementById('printer-threshold-critical').value) || 100000;
 
     try {
+        const payload = {
+            ip, name, model, community, timeout,
+            thresholds_enabled: thresholdsEnabled,
+            warning, critical
+        };
         if (oldIP) {
-            await window.go.main.App.UpdatePrinter(oldIP, {
-                ip, name, model, community, timeout,
-                thresholds: { enabled: thresholdsEnabled, warning, critical }
-            });
+            await window.go.main.App.UpdatePrinter(oldIP, payload);
             showToast('Принтер обновлён', 'success');
         } else {
-            await window.go.main.App.AddPrinter(ip, name, model, community, timeout);
+            await window.go.main.App.AddPrinter(payload);
             showToast('Принтер добавлен', 'success');
         }
         closeModal('modal-printer');
