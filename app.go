@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"time"
 
 	"github.com/asmadeusx/kyocera-pagecount/internal/i18n"
 	"github.com/asmadeusx/kyocera-pagecount/internal/logger"
@@ -224,7 +226,7 @@ func (a *App) UpdateSettings(s AppSettingsDTO) error {
 
 // ==================== ОТЧЁТЫ И ЭКСПОРТ ====================
 
-// ExportHTML генерирует HTML-отчёт и открывает его в браузере
+// ExportHTML генерирует HTML-отчёт и сохраняет его в выбранное пользователем место.
 func (a *App) ExportHTML() (string, error) {
 	printers := a.store.GetPrinters()
 	settings := a.store.GetSettings()
@@ -240,18 +242,49 @@ func (a *App) ExportHTML() (string, error) {
 		return "", err
 	}
 
-	// Сохраняем во временный файл
-	tmpDir := os.TempDir()
-	tmpFile := filepath.Join(tmpDir, "kyocera-pagecount-report.html")
-	if err := os.WriteFile(tmpFile, []byte(html), 0644); err != nil {
+	// 1. Диалог выбора места сохранения
+	defaultName := fmt.Sprintf("kyocera-pagecount-report-%s.html", time.Now().Format("2006-01-02"))
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Сохранить отчёт",
+		DefaultFilename: defaultName,
+		Filters: []runtime.FileFilter{
+			{DisplayName: "HTML файлы (*.html)", Pattern: "*.html"},
+		},
+	})
+	if err != nil {
 		return "", err
 	}
+	if path == "" {
+		return "", nil // пользователь отменил — не считаем ошибкой
+	}
 
-	// Открываем в браузере
-	runtime.BrowserOpenURL(a.ctx, tmpFile)
-	logger.Info("HTML-отчёт экспортирован", "path", tmpFile)
+	// 2. Записываем файл
+	if err := os.WriteFile(path, []byte(html), 0644); err != nil {
+		return "", fmt.Errorf("не удалось записать файл: %w", err)
+	}
+	logger.Info("HTML-отчёт сохранён", "path", path)
 
-	return tmpFile, nil
+	// 3. Спрашиваем, открыть ли в браузере (нативный диалог)
+	answer, err := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
+		Type:    runtime.QuestionDialog,
+		Title:   "Отчёт сохранён",
+		Message: fmt.Sprintf("Отчёт сохранён в:\n%s\n\nОткрыть в браузере?", path),
+	})
+	if err == nil && answer == "Yes" {
+		// Открываем файл через системный обработчик (обход ограничения Wails на file://)
+		if err := openFileInBrowser(path); err != nil {
+			logger.Error("Не удалось открыть файл в браузере", "error", err, "path", path)
+		}
+	}
+
+	return path, nil
+}
+
+// openFileInBrowser открывает файл в браузере по умолчанию через системный обработчик.
+// Используется вместо runtime.BrowserOpenURL, который блокирует file:// схему.
+func openFileInBrowser(path string) error {
+	cmd := exec.Command("cmd", "/c", "start", "", path)
+	return cmd.Start()
 }
 
 // ExportConfig открывает диалог сохранения и экспортирует конфиг
