@@ -173,8 +173,8 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Model)))
 		sb.WriteString(fmt.Sprintf("          <td class=\"count\">%s</td>\n", formatNumber(currentCount)))
 		sb.WriteString(fmt.Sprintf("          <td class=\"delta\">%s</td>\n", formatDelta(delta)))
-		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Comment)))
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", lastPoll))
+		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Comment)))
 		sb.WriteString("        </tr>\n")
 	}
 
