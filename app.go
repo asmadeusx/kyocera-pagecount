@@ -3,30 +3,371 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/asmadeusx/kyocera-pagecount/internal/i18n"
+	"github.com/asmadeusx/kyocera-pagecount/internal/logger"
+	"github.com/asmadeusx/kyocera-pagecount/internal/report"
+	"github.com/asmadeusx/kyocera-pagecount/internal/snmp"
+	"github.com/asmadeusx/kyocera-pagecount/internal/storage"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// App struct
-type App struct {
-	ctx context.Context
+// PrinterDTO — плоская структура для передачи в JS (без time.Time)
+type PrinterDTO struct {
+	IP           string `json:"ip"`
+	Name         string `json:"name"`
+	Model        string `json:"model"`
+	Community    string `json:"community"`
+	Timeout      int    `json:"timeout"`
+	PageCount    int    `json:"page_count"`
+	Delta        int    `json:"delta"`
+	Status       string `json:"status"` // "ok", "offline", "error"
+	StatusMsg    string `json:"status_msg"`
+	LastPoll     string `json:"last_poll"` // форматированная строка
+	Warning      int    `json:"warning"`
+	Critical     int    `json:"critical"`
+	ThresholdsOn bool   `json:"thresholds_enabled"`
 }
 
-// NewApp creates a new App application struct
+// AppSettingsDTO — настройки для JS
+type AppSettingsDTO struct {
+	DefaultCommunity string `json:"default_community"`
+	DefaultTimeout   int    `json:"default_timeout"`
+	Language         string `json:"language"`
+	Theme            string `json:"theme"`
+}
+
+// App — главное приложение Wails
+type App struct {
+	ctx   context.Context
+	store *storage.Store
+}
+
+// NewApp создаёт новый экземпляр App
 func NewApp() *App {
 	return &App{}
 }
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods
+// startup вызывается при запуске приложения
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+
+	// Инициализация логгера
+	logPath := getLogPath()
+	logger.Init(logPath)
+	logger.Info("Приложение запущено", "version", "v0.3.0")
+
+	// Инициализация хранилища
+	store, err := storage.NewStore()
+	if err != nil {
+		logger.Error("Ошибка инициализации хранилища", "error", err)
+		runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+			Type:    runtime.ErrorDialog,
+			Title:   "Ошибка",
+			Message: fmt.Sprintf("Не удалось инициализировать хранилище:\n%v", err),
+		})
+		return
+	}
+	a.store = store
+
+	// Устанавливаем язык из настроек
+	i18n.SetLanguage(store.GetSettings().Language)
+
+	logger.Info("Хранилище загружено", "printers", len(store.GetPrinters()))
 }
 
-// shutdown is called when the app is shutting down
+// shutdown вызывается при завершении
 func (a *App) shutdown(ctx context.Context) {
-	fmt.Println("Shutdown")
+	logger.Info("Приложение завершено")
+	logger.Close()
 }
 
-// Greet returns a greeting for the given name
-func (a *App) Greet(name string) string {
-	return fmt.Sprintf("Hello %s, It's show time!", name)
+// ==================== ПРИНТЕРЫ ====================
+
+// GetPrinters возвращает список всех принтеров
+func (a *App) GetPrinters() []PrinterDTO {
+	printers := a.store.GetPrinters()
+	result := make([]PrinterDTO, 0, len(printers))
+	for _, p := range printers {
+		result = append(result, a.toDTO(p, "", ""))
+	}
+	return result
+}
+
+// AddPrinter добавляет новый принтер
+func (a *App) AddPrinter(ip, name, model, community string, timeout int) error {
+	if err := snmp.ValidateIP(ip); err != nil {
+		return err
+	}
+
+	p := storage.Printer{
+		IP:        ip,
+		Name:      name,
+		Model:     model,
+		Community: community,
+		Timeout:   timeout,
+	}
+
+	if err := a.store.AddPrinter(p); err != nil {
+		return err
+	}
+
+	logger.Info("Принтер добавлен", "ip", ip, "name", name)
+	return nil
+}
+
+// RemovePrinter удаляет принтер по IP
+func (a *App) RemovePrinter(ip string) error {
+	if err := a.store.RemovePrinter(ip); err != nil {
+		return err
+	}
+	logger.Info("Принтер удалён", "ip", ip)
+	return nil
+}
+
+// UpdatePrinter обновляет существующий принтер
+func (a *App) UpdatePrinter(oldIP string, p storage.Printer) error {
+	return a.store.UpdatePrinter(oldIP, p)
+}
+
+// PollPrinter опрашивает один принтер и возвращает обновлённые данные
+func (a *App) PollPrinter(ip string) PrinterDTO {
+	// Находим принтер
+	var p *storage.Printer
+	printers := a.store.GetPrinters()
+	for i := range printers {
+		if printers[i].IP == ip {
+			p = &printers[i]
+			break
+		}
+	}
+	if p == nil {
+		return PrinterDTO{Status: "error", StatusMsg: "Принтер не найден"}
+	}
+
+	// SNMP опрос
+	info, err := snmp.GetFullInfo(p.IP, p.Community, p.Timeout)
+	if err != nil {
+		logger.Error("Ошибка опроса принтера", "ip", ip, "error", err)
+		return a.toDTO(*p, "offline", err.Error())
+	}
+
+	// Обновляем имя и модель, если они пришли с принтера
+	changed := false
+	if info.Name != "" && info.Name != p.IP && info.Name != p.Name {
+		p.Name = info.Name
+		changed = true
+	}
+	if info.Model != "" && info.Model != "Неизвестная модель" && info.Model != p.Model {
+		p.Model = info.Model
+		changed = true
+	}
+	if changed {
+		a.store.UpdatePrinter(ip, *p)
+	}
+
+	// Добавляем снимок
+	a.store.AddSnapshot(ip, info.PageCount)
+	logger.Info("Принтер опрошен", "ip", ip, "count", info.PageCount)
+
+	// Перечитываем после сохранения
+	printers = a.store.GetPrinters()
+	for i := range printers {
+		if printers[i].IP == ip {
+			return a.toDTO(printers[i], "ok", "")
+		}
+	}
+	return PrinterDTO{Status: "error", StatusMsg: "Принтер не найден после обновления"}
+}
+
+// PollAll опрашивает все принтеры
+func (a *App) PollAll() []PrinterDTO {
+	printers := a.store.GetPrinters()
+	results := make([]PrinterDTO, 0, len(printers))
+	for _, p := range printers {
+		dto := a.PollPrinter(p.IP)
+		results = append(results, dto)
+	}
+	return results
+}
+
+// ==================== НАСТРОЙКИ ====================
+
+// GetSettings возвращает текущие настройки
+func (a *App) GetSettings() AppSettingsDTO {
+	s := a.store.GetSettings()
+	return AppSettingsDTO{
+		DefaultCommunity: s.DefaultCommunity,
+		DefaultTimeout:   s.DefaultTimeout,
+		Language:         s.Language,
+		Theme:            s.Theme,
+	}
+}
+
+// UpdateSettings обновляет настройки
+func (a *App) UpdateSettings(s AppSettingsDTO) error {
+	settings := storage.AppSettings{
+		DefaultCommunity: s.DefaultCommunity,
+		DefaultTimeout:   s.DefaultTimeout,
+		Language:         s.Language,
+		Theme:            s.Theme,
+	}
+	if err := a.store.UpdateSettings(settings); err != nil {
+		return err
+	}
+	i18n.SetLanguage(s.Language)
+	logger.Info("Настройки обновлены", "language", s.Language, "theme", s.Theme)
+	return nil
+}
+
+// ==================== ОТЧЁТЫ И ЭКСПОРТ ====================
+
+// ExportHTML генерирует HTML-отчёт и открывает его в браузере
+func (a *App) ExportHTML() (string, error) {
+	printers := a.store.GetPrinters()
+	settings := a.store.GetSettings()
+
+	cfg := report.ReportConfig{
+		Language: settings.Language,
+		Theme:    settings.Theme,
+		Period:   "all",
+	}
+
+	html, err := report.GenerateHTMLReport(printers, cfg)
+	if err != nil {
+		return "", err
+	}
+
+	// Сохраняем во временный файл
+	tmpDir := os.TempDir()
+	tmpFile := filepath.Join(tmpDir, "kyocera-pagecount-report.html")
+	if err := os.WriteFile(tmpFile, []byte(html), 0644); err != nil {
+		return "", err
+	}
+
+	// Открываем в браузере
+	runtime.BrowserOpenURL(a.ctx, tmpFile)
+	logger.Info("HTML-отчёт экспортирован", "path", tmpFile)
+
+	return tmpFile, nil
+}
+
+// ExportConfig открывает диалог сохранения и экспортирует конфиг
+func (a *App) ExportConfig() (string, error) {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Экспорт конфигурации",
+		DefaultFilename: "kyocera-pagecount-config.json",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "JSON файлы", Pattern: "*.json"},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil // пользователь отменил
+	}
+
+	if err := a.store.ExportConfig(path); err != nil {
+		return "", err
+	}
+	logger.Info("Конфиг экспортирован", "path", path)
+	return path, nil
+}
+
+// ImportConfig открывает диалог открытия и импортирует конфиг
+func (a *App) ImportConfig() error {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Импорт конфигурации",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "JSON файлы", Pattern: "*.json"},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	if path == "" {
+		return nil // пользователь отменил
+	}
+
+	if err := a.store.ImportConfig(path); err != nil {
+		return err
+	}
+	logger.Info("Конфиг импортирован", "path", path)
+	return nil
+}
+
+// ==================== ЛОКАЛИЗАЦИЯ И ТЕМЫ ====================
+
+// GetTranslation возвращает перевод для ключа
+func (a *App) GetTranslation(key string) string {
+	return i18n.T(key)
+}
+
+// SetLanguage устанавливает язык
+func (a *App) SetLanguage(lang string) {
+	i18n.SetLanguage(lang)
+}
+
+// GetTheme возвращает текущую тему
+func (a *App) GetTheme() string {
+	return a.store.GetSettings().Theme
+}
+
+// SetTheme устанавливает тему
+func (a *App) SetTheme(theme string) error {
+	s := a.store.GetSettings()
+	s.Theme = theme
+	return a.store.UpdateSettings(s)
+}
+
+// ==================== ВСПОМОГАТЕЛЬНЫЕ ====================
+
+// toDTO конвертирует storage.Printer в PrinterDTO
+func (a *App) toDTO(p storage.Printer, status, statusMsg string) PrinterDTO {
+	dto := PrinterDTO{
+		IP:           p.IP,
+		Name:         p.Name,
+		Model:        p.Model,
+		Community:    p.Community,
+		Timeout:      p.Timeout,
+		Status:       status,
+		StatusMsg:    statusMsg,
+		Warning:      p.Thresholds.Warning,
+		Critical:     p.Thresholds.Critical,
+		ThresholdsOn: p.Thresholds.Enabled,
+	}
+
+	if len(p.History) > 0 {
+		last := p.History[len(p.History)-1]
+		dto.PageCount = last.Count
+		dto.LastPoll = last.Date.Format("02.01.2006 15:04")
+		if len(p.History) > 1 {
+			prev := p.History[len(p.History)-2].Count
+			dto.Delta = last.Count - prev
+		}
+	}
+
+	return dto
+}
+
+// getLogPath определяет путь к лог-файлу
+func getLogPath() string {
+	// Проверяем портативный режим
+	exePath, err := os.Executable()
+	if err == nil {
+		exeDir := filepath.Dir(exePath)
+		flagPath := filepath.Join(exeDir, "portable.flag")
+		if _, err := os.Stat(flagPath); err == nil {
+			return filepath.Join(exeDir, "app.log")
+		}
+	}
+
+	appData := os.Getenv("APPDATA")
+	if appData == "" {
+		return "app.log"
+	}
+	return filepath.Join(appData, "KyoceraPageCount", "app.log")
 }
