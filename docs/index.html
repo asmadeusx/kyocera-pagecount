@@ -1,47 +1,200 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kyocera PageCount</title>
+    <title>Kyocera PageCount — Мониторинг счётчиков страниц принтеров</title>
+    <meta name="description" content="Лёгкое desktop-приложение для мониторинга счётчиков страниц принтеров Kyocera по SNMP">
     <link rel="icon" href="favicon.ico" type="image/x-icon">
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 20px;
-            text-align: center;
-            background: #1e1e1e;
-            color: #e0e0e0;
-        }
-        h1 { color: #4da6ff; }
-        .status { 
-            background: #2d2d2d; 
-            padding: 20px; 
-            border-radius: 8px; 
-            margin: 30px 0;
-        }
-        code { 
-            background: #3d3d3d; 
-            padding: 2px 6px; 
-            border-radius: 4px;
-        }
-    </style>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <h1>🖨️ Kyocera PageCount</h1>
-    <p>Приложение для мониторинга счётчиков страниц принтеров Kyocera</p>
-    
-    <div class="status">
-        <h2>🚧 В разработке</h2>
-        <p>Лендинг находится в разработке.</p>
-        <p>Скачать последнюю версию: <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" style="color: #4da6ff;">GitHub Releases</a></p>
-    </div>
-    
-    <footer style="margin-top: 50px; font-size: 12px; color: #888;">
-        <p><em>Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.</em></p>
-        <p>Licensed under GNU GPLv3</p>
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container">
+            <div class="logo">
+                <img src="favicon.ico" alt="Logo" class="logo-icon">
+                <span class="logo-text">Kyocera PageCount</span>
+            </div>
+            <nav class="nav">
+                <a href="#features" data-i18n="nav_features">Возможности</a>
+                <a href="#install" data-i18n="nav_install">Установка</a>
+                <a href="#faq" data-i18n="nav_faq">FAQ</a>
+                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary" data-i18n="nav_download">Скачать</a>
+            </nav>
+            <div class="controls">
+                <button id="lang-toggle" class="btn-icon" title="Switch language">🌐 EN</button>
+                <button id="theme-toggle" class="btn-icon" title="Toggle theme">☀️</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <h1 data-i18n="hero_title">Мониторинг счётчиков страниц принтеров Kyocera</h1>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">Лёгкое desktop-приложение для учёта печати по SNMP. Без облаков, без подписок, полный контроль.</p>
+            <div class="hero-actions">
+                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary btn-large" data-i18n="hero_download">⬇ Скачать последнюю версию</a>
+                <a href="https://github.com/asmadeusx/kyocera-pagecount" class="btn btn-secondary btn-large" data-i18n="hero_github">⭐ GitHub</a>
+            </div>
+            <div class="hero-image">
+                <img src="img/hero-main-window.png" alt="Kyocera PageCount — главное окно" class="screenshot">
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="features">
+        <div class="container">
+            <h2 data-i18n="features_title">Возможности</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📡</div>
+                    <h3 data-i18n="feature_snmp_title">SNMP-опрос</h3>
+                    <p data-i18n="feature_snmp_desc">Автоматическое получение счётчика страниц, имени и модели принтера по стандартному протоколу SNMP v2c</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3 data-i18n="feature_history_title">История показаний</h3>
+                    <p data-i18n="feature_history_desc">Сохранение снимков счётчика с датами. Отслеживание дельты между опросами</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚠️</div>
+                    <h3 data-i18n="feature_thresholds_title">Пороги уведомлений</h3>
+                    <p data-i18n="feature_thresholds_desc">Настраиваемые пороги warning/critical. Цветовая подсветка в таблице и отчёте</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📄</div>
+                    <h3 data-i18n="feature_report_title">HTML-отчёты</h3>
+                    <p data-i18n="feature_report_desc">Генерация стилизованных отчётов с поддержкой печати. Экспорт в один клик</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🌙</div>
+                    <h3 data-i18n="feature_theme_title">Тёмная тема</h3>
+                    <p data-i18n="feature_theme_desc">Светлая и тёмная темы. Переключение в один клик. Запоминание выбора</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💾</div>
+                    <h3 data-i18n="feature_portable_title">Портативный режим</h3>
+                    <p data-i18n="feature_portable_desc">Запуск с флешки без установки. Конфиг хранится рядом с приложением</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section class="screenshots">
+        <div class="container">
+            <h2 data-i18n="screenshots_title">Скриншоты</h2>
+            <div class="screenshots-grid">
+                <div class="screenshot-card">
+                    <img src="img/hero-main-window.png" alt="Главное окно">
+                    <p data-i18n="screenshot_main">Главное окно приложения</p>
+                </div>
+                <div class="screenshot-card">
+                    <img src="img/modal-add-printer.png" alt="Добавление принтера">
+                    <p data-i18n="screenshot_add">Добавление принтера с автозаполнением</p>
+                </div>
+                <div class="screenshot-card">
+                    <img src="img/html-report.png" alt="HTML-отчёт">
+                    <p data-i18n="screenshot_report">HTML-отчёт для печати</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install" class="install">
+        <div class="container">
+            <h2 data-i18n="install_title">Установка</h2>
+            <div class="install-steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3 data-i18n="install_step1_title">Скачайте архив</h3>
+                        <p data-i18n="install_step1_desc">Загрузите последний релиз со страницы <a href="https://github.com/asmadeusx/kyocera-pagecount/releases">GitHub Releases</a></p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3 data-i18n="install_step2_title">Распакуйте</h3>
+                        <p data-i18n="install_step2_desc">Распакуйте архив в любую папку. Для портативного режима создайте файл <code>portable.flag</code> рядом с <code>kyocera-pagecount.exe</code></p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3 data-i18n="install_step3_title">Запустите</h3>
+                        <p data-i18n="install_step3_desc">Дважды кликните по <code>kyocera-pagecount.exe</code>. При первом запуске Windows может показать предупреждение — нажмите "Подробнее" → "Выполнить в любом случае"</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3 data-i18n="install_step4_title">Добавьте принтер</h3>
+                        <p data-i18n="install_step4_desc">Нажмите "+ Добавить принтер", введите IP-адрес, нажмите 🔍 для автозаполнения имени и модели</p>
+                    </div>
+                </div>
+            </div>
+            <div class="requirements">
+                <h3 data-i18n="requirements_title">Системные требования</h3>
+                <ul>
+                    <li data-i18n="req_os">Windows 10/11 x64</li>
+                    <li data-i18n="req_snmp">SNMP v2c на принтере (обычно включён по умолчанию)</li>
+                    <li data-i18n="req_network">Сетевой доступ к принтеру (локальная сеть)</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="faq">
+        <div class="container">
+            <h2 data-i18n="faq_title">Часто задаваемые вопросы</h2>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q1">Работает ли с принтерами других производителей?</h3>
+                    <p data-i18n="faq_a1">Приложение разработано и тестировалось на принтерах Kyocera (ECOSYS M2040dn). Теоретически может работать с другими вендорами, использующими стандартный Printer MIB (RFC 3805), но это не гарантируется.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q2">Какой OID используется для счётчика страниц?</h3>
+                    <p data-i18n="faq_a2">Используется стандартный OID <code>1.3.6.1.2.1.43.10.2.1.4.1.1</code> (prtMarkerLifeCount) из Printer MIB. Это общий счётчик всех отпечатанных страниц.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q3">Где хранятся настройки?</h3>
+                    <p data-i18n="faq_a3">По умолчанию: <code>%APPDATA%\KyoceraPageCount\config.json</code>. В портативном режиме (при наличии файла <code>portable.flag</code>): в папке с приложением.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q4">Как включить SNMP на принтере Kyocera?</h3>
+                    <p data-i18n="faq_a4">Откройте Command Center RX в браузере (http://IP-принтера), перейдите в "Настройки управления" → "SNMP", включите SNMPv1/v2c и задайте community string (по умолчанию <code>public</code>).</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q5">Приложение бесплатное?</h3>
+                    <p data-i18n="faq_a5">Да, проект полностью бесплатный и распространяется под лицензией GNU GPLv3. Исходный код доступен на GitHub.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-links">
+                    <a href="https://github.com/asmadeusx/kyocera-pagecount" data-i18n="footer_github">GitHub</a>
+                    <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" data-i18n="footer_releases">Releases</a>
+                    <a href="https://github.com/asmadeusx/kyocera-pagecount/blob/main/LICENSE" data-i18n="footer_license">Лицензия</a>
+                </div>
+                <div class="footer-disclaimer">
+                    <p class="disclaimer" data-i18n="disclaimer">Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.</p>
+                    <p class="license">Licensed under GNU GPLv3</p>
+                </div>
+            </div>
+        </div>
     </footer>
+
+    <script src="js/app.js"></script>
 </body>
 </html>
