@@ -6,7 +6,9 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 > ⚠️ **Disclaimer** / Дисклеймер  
-> This application is an independent personal project and is **not affiliated with, endorsed by, or connected to Kyocera Corporation** in any way. "Kyocera" and all related product names, logos, and trademarks are property of Kyocera Corporation.  
+
+> This application is an independent personal project and is **not affiliated with, endorsed by, or connected to Kyocera Corporation** in any way. "Kyocera" and all related product names, logos, and trademarks are property of Kyocera Corporation.
+
 > Это приложение — независимый личный проект и **не связано с Kyocera Corporation**. "Kyocera" и все связанные названия продуктов, логотипы и торговые марки являются собственностью Kyocera Corporation.
 
 ---
