@@ -97,20 +97,24 @@
                             <input type="number" id="printer-timeout" value="2" min="1" max="30">
                         </div>
                         <div class="form-group">
-                            <label>
+                            <label class="checkbox-label">
                                 <input type="checkbox" id="printer-thresholds-enabled">
                                 Включить уведомления о порогах
                             </label>
+                            <small class="form-hint">
+                                При превышении порога строка принтера подсветится в таблице и в отчёте.
+                            </small>
                         </div>
-                        <div class="form-group thresholds-group" id="thresholds-group" style="display: none;">
+                        <div class="form-group thresholds-group locked" id="thresholds-group">
                             <div class="form-row">
                                 <div>
                                     <label for="printer-threshold-warning">Предупреждение (жёлтый)</label>
-                                    <input type="number" id="printer-threshold-warning" value="50000" min="0">
+                                    <input type="number" id="printer-threshold-warning" value="50000" min="0" disabled>
                                 </div>
                                 <div>
                                     <label for="printer-threshold-critical">Критический (красный)</label>
-                                    <input type="number" id="printer-threshold-critical" value="100000" min="0">
+                                    <input type="number" id="printer-threshold-critical" value="100000" min="0"
+                                        disabled>
                                 </div>
                             </div>
                         </div>

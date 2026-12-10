@@ -157,7 +157,9 @@ function openAddPrinter() {
     document.getElementById('printer-model').value = '';
     document.getElementById('printer-community').value = document.getElementById('settings-community').value || 'public';
     document.getElementById('printer-timeout').value = document.getElementById('settings-timeout').value || 2;
-    document.getElementById('printer-thresholds-enabled').checked = false;
+    document.getElementById('printer-threshold-warning').value = 50000;
+    document.getElementById('printer-threshold-critical').value = 100000;
+    syncThresholdsState(false);
     document.getElementById('thresholds-group').style.display = 'none';
     // Сброс состояния кнопки lookup
     document.getElementById('btn-lookup').disabled = false;
@@ -181,7 +183,9 @@ function editPrinter(ip) {
     document.getElementById('printer-thresholds-enabled').checked = p.thresholds_enabled || false;
     document.getElementById('printer-threshold-warning').value = p.warning || 50000;
     document.getElementById('printer-threshold-critical').value = p.critical || 100000;
-    document.getElementById('thresholds-group').style.display = p.thresholds_enabled ? 'block' : 'none';
+    document.getElementById('printer-threshold-warning').value = p.warning || 50000;
+    document.getElementById('printer-threshold-critical').value = p.critical || 100000;
+    syncThresholdsState(p.thresholds_enabled || false);
     openModal('modal-printer');
 }
 
@@ -195,6 +199,25 @@ async function deletePrinter(ip) {
         showToast('Принтер удалён', 'success');
     } catch (err) {
         showToast('Ошибка удаления: ' + err, 'error');
+    }
+}
+
+// Синхронизация состояния блока порогов с чекбоксом
+function syncThresholdsState(enabled) {
+    const group = document.getElementById('thresholds-group');
+    const warningInput = document.getElementById('printer-threshold-warning');
+    const criticalInput = document.getElementById('printer-threshold-critical');
+    const checkbox = document.getElementById('printer-thresholds-enabled');
+
+    checkbox.checked = enabled;
+    if (enabled) {
+        group.classList.remove('locked');
+        warningInput.disabled = false;
+        criticalInput.disabled = false;
+    } else {
+        group.classList.add('locked');
+        warningInput.disabled = true;
+        criticalInput.disabled = true;
     }
 }
 
@@ -376,7 +399,7 @@ function setupEventListeners() {
     });
 
     document.getElementById('printer-thresholds-enabled').addEventListener('change', (e) => {
-        document.getElementById('thresholds-group').style.display = e.target.checked ? 'block' : 'none';
+        syncThresholdsState(e.target.checked);
     });
 
     // Горячие клавиши
