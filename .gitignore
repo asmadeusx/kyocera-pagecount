@@ -5,6 +5,9 @@
 *.so
 *.dylib
 
+# Wails build output
+build/bin/
+
 # Test binary
 *.test
 
