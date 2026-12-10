@@ -403,8 +403,8 @@ footer {
 /* ===== Toast ===== */
 .toast-container {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
+    bottom: 24px;
+    right: 24px;
     z-index: 2000;
     display: flex;
     flex-direction: column;
@@ -413,12 +413,17 @@ footer {
 
 .toast {
     padding: 12px 20px;
-    border-radius: 4px;
+    border-radius: 6px;
     background: var(--bg-secondary);
     color: var(--text-primary);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
     animation: slideIn 0.3s ease;
-    max-width: 300px;
+    max-width: 360px;
+    min-width: 200px;
+    word-break: break-all;          /* ← перенос длинных путей/слов */
+    overflow-wrap: anywhere;        /* ← страховка для современных браузеров */
+    text-align: left;
+    line-height: 1.4;
 }
 
 .toast-success {

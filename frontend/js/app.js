@@ -255,7 +255,9 @@ async function saveSettings() {
 async function exportHTML() {
     try {
         const path = await window.go.main.App.ExportHTML();
-        showToast('Отчёт сохранён: ' + path, 'success');
+        if (!path) return; // пользователь отменил диалог
+        const fileName = path.split(/[\\/]/).pop();
+        showToast('Отчёт сохранён: ' + fileName, 'success');
     } catch (err) {
         showToast('Ошибка экспорта: ' + err, 'error');
     }
