@@ -46,14 +46,14 @@
 ### Задачи:
 
 #### 1.1 SNMP-клиент (`internal/snmp/`)
-- Функция `GetPageCount(ip, community string, timeout int) (int, error)`
-- Функция `GetPrinterInfo(ip, community string) (name, model string, error)`
-- Валидация IP (только локальные сети: 192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-- Обработка ошибок: таймаут, недоступность, неверный OID
-- Unit-тесты с моками (без реального принтера)
+- ~~Функция `GetPageCount(ip, community string, timeout int) (int, error)`~~
+- ~~Функция `GetPrinterInfo(ip, community string) (name, model string, error)`~~
+- ~~Валидация IP (только локальные сети: 192.168.x.x, 10.x.x.x, 172.16-31.x.x)~~
+- ~~Обработка ошибок: таймаут, недоступность, неверный OID~~
+- ~~Unit-тесты с моками (без реального принтера)~~
 
 #### 1.2 Хранилище (`internal/storage/`)
-- Структура данных:
+- ~~Структура данных:~~
     ```go
     type Printer struct {
         IP          string
@@ -76,10 +76,10 @@
         Critical   int
     }
     ```
-- Чтение/запись JSON в %APPDATA%\KyoceraPageCount\config.json
-- Портативный режим (если есть portable.flag рядом с .exe)
-- Защита от дубликатов IP
-- Unit-тесты
+- ~~Чтение/запись JSON в %APPDATA%\KyoceraPageCount\config.json~~
+- ~~Портативный режим (если есть portable.flag рядом с .exe)~~
+- ~~Защита от дубликатов IP~~
+- ~~Unit-тесты~~
 
 #### 1.3 Генерация отчётов (internal/report/)
 
