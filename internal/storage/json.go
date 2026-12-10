@@ -23,15 +23,18 @@ type ThresholdConfig struct {
 
 // Printer — структура данных принтера
 type Printer struct {
-	IP         string          `json:"ip"`
-	Name       string          `json:"name"`
-	Model      string          `json:"model"`
-	Community  string          `json:"community"`
-	Timeout    int             `json:"timeout"`
-	Thresholds ThresholdConfig `json:"thresholds"`
-	History    []Snapshot      `json:"history"`
-	AddedAt    time.Time       `json:"added_at"`
-	LastPoll   *time.Time      `json:"last_poll,omitempty"`
+	IP          string          `json:"ip"`
+	Name        string          `json:"name"`
+	Model       string          `json:"model"`
+	NameManual  bool            `json:"name_manual"`  // ← имя введено вручную
+	ModelManual bool            `json:"model_manual"` // ← модель введена вручную
+	Comment     string          `json:"comment"`      // ← статичный комментарий
+	Community   string          `json:"community"`
+	Timeout     int             `json:"timeout"`
+	Thresholds  ThresholdConfig `json:"thresholds"`
+	History     []Snapshot      `json:"history"`
+	AddedAt     time.Time       `json:"added_at"`
+	LastPoll    *time.Time      `json:"last_poll,omitempty"`
 }
 
 // AppSettings — глобальные настройки приложения

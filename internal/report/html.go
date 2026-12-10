@@ -144,6 +144,9 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 	sb.WriteString("          <th>")
 	sb.WriteString(translations["col_last_poll"])
 	sb.WriteString("</th>\n")
+	sb.WriteString("          <th>")
+	sb.WriteString(translations["col_comment"])
+	sb.WriteString("</th>\n")
 	sb.WriteString("        </tr>\n")
 	sb.WriteString("      </thead>\n")
 	sb.WriteString("      <tbody>\n")
@@ -170,6 +173,7 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Model)))
 		sb.WriteString(fmt.Sprintf("          <td class=\"count\">%s</td>\n", formatNumber(currentCount)))
 		sb.WriteString(fmt.Sprintf("          <td class=\"delta\">%s</td>\n", formatDelta(delta)))
+		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Comment)))
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", lastPoll))
 		sb.WriteString("        </tr>\n")
 	}
@@ -415,6 +419,7 @@ func getTranslations(lang string) map[string]string {
 			"col_delta":       "Delta",
 			"col_last_poll":   "Last poll",
 			"disclaimer":      "Kyocera PageCount is an independent project. Kyocera® is a registered trademark of Kyocera Corporation.",
+			"col_comment":     "Comment",
 		}
 	}
 
@@ -433,5 +438,6 @@ func getTranslations(lang string) map[string]string {
 		"col_delta":       "Дельта",
 		"col_last_poll":   "Последний опрос",
 		"disclaimer":      "Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.",
+		"col_comment":     "Комментарий",
 	}
 }

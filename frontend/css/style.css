@@ -244,6 +244,16 @@ td.delta {
     color: #155724;
 }
 
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+[data-theme="dark"] .status-pending {
+    background: #5c4a1e;
+    color: #ffc107;
+}
+
 .status-error,
 .status-offline {
     background: #f8d7da;
@@ -514,3 +524,10 @@ footer {
     height: 16px;
     cursor: pointer;
 }
+
+.comment-badge {
+    cursor: help;
+    opacity: 0.7;
+    font-size: 0.9em;
+}
+.comment-badge:hover { opacity: 1; }

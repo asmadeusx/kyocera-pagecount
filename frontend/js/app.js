@@ -2,6 +2,8 @@
 let printers = [];
 let currentSort = { field: 'name', direction: 'asc' };
 let currentTheme = 'dark';
+let nameManual = false;
+let modelManual = false;
 
 // Инициализация при загрузке
 document.addEventListener('DOMContentLoaded', async () => {
@@ -71,15 +73,16 @@ function renderPrinters() {
     emptyState.style.display = 'none';
     tbody.innerHTML = filtered.map((p, i) => {
         const rowClass = getRowClass(p);
-        const statusClass = p.status === 'ok' ? 'status-ok' : 'status-offline';
-        const statusText = p.status === 'ok' ? 'OK' : (p.status === 'offline' ? 'Нет связи' : 'Ошибка');
+        const st = getStatusInfo(p);
+        const statusClass = st.cls;
+        const statusText = st.text;
         const deltaText = p.delta ? (p.delta > 0 ? '+' + formatNumber(p.delta) : formatNumber(p.delta)) : '—';
         const statusMsg = p.status_msg ? '<br><small style="color:var(--text-muted)">' + escapeHtml(p.status_msg) + '</small>' : '';
 
         return `
             <tr class="${rowClass}">
                 <td>${i + 1}</td>
-                <td>${escapeHtml(p.name)}</td>
+                <td>${escapeHtml(p.name)}${p.comment ? ' <span class="comment-badge" title="' + escapeHtml(p.comment) + '">💬</span>' : ''}</td>
                 <td>${p.ip}</td>
                 <td>${escapeHtml(p.model)}</td>
                 <td class="count">${formatNumber(p.page_count)}</td>
@@ -165,6 +168,9 @@ function openAddPrinter() {
     document.getElementById('btn-lookup').disabled = false;
     document.getElementById('btn-lookup').textContent = '🔍';
     openModal('modal-printer');
+    document.getElementById('printer-comment').value = '';
+    nameManual = false;
+    modelManual = false;
 }
 
 // Редактирование принтера
@@ -187,6 +193,9 @@ function editPrinter(ip) {
     document.getElementById('printer-threshold-critical').value = p.critical || 100000;
     syncThresholdsState(p.thresholds_enabled || false);
     openModal('modal-printer');
+    document.getElementById('printer-comment').value = p.comment || '';
+    nameManual = p.name_manual || false;
+    modelManual = p.model_manual || false;
 }
 
 // Удаление принтера
@@ -242,6 +251,9 @@ async function savePrinter() {
     try {
         const payload = {
             ip, name, model, community, timeout,
+            name_manual: nameManual,
+            model_manual: modelManual,
+            comment: document.getElementById('printer-comment').value.trim(),
             thresholds_enabled: thresholdsEnabled,
             warning, critical
         };
@@ -353,6 +365,8 @@ async function lookupPrinter() {
             if (!nameField.value) nameField.value = result.name || '';
             if (!modelField.value) modelField.value = result.model || '';
             showToast(`Найден: ${result.name} (${result.model}) — ${result.page_count.toLocaleString('ru-RU')} стр.`, 'success');
+            nameManual = false;
+            modelManual = false;
         }
     } catch (err) {
         showToast('Ошибка: ' + err, 'error');
@@ -372,6 +386,8 @@ function setupEventListeners() {
 
     document.getElementById('btn-save-printer').addEventListener('click', savePrinter);
     document.getElementById('btn-save-settings').addEventListener('click', saveSettings);
+
+    document.getElementById('btn-copy').addEventListener('click', copyTable);
 
     document.querySelectorAll('[data-close]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
@@ -419,8 +435,59 @@ function setupEventListeners() {
         if (e.key === 'Escape') {
             document.querySelectorAll('.modal').forEach(m => closeModal(m.id));
         }
+        if (e.ctrlKey && e.key === 'c' && !e.target.matches('input, textarea')) {
+            e.preventDefault();
+            copyTable();
+        }
     });
     document.getElementById('btn-lookup').addEventListener('click', lookupPrinter);
+
+    document.getElementById('printer-name').addEventListener('input', () => {
+        nameManual = document.getElementById('printer-name').value.trim() !== '';
+    });
+    document.getElementById('printer-model').addEventListener('input', () => {
+        modelManual = document.getElementById('printer-model').value.trim() !== '';
+    });
+}
+
+// Маппинг статуса в класс и текст бейджа
+function getStatusInfo(p) {
+    switch (p.status) {
+        case 'ok':    return { cls: 'status-ok',     text: 'OK' };
+        case 'error': return { cls: 'status-error',  text: 'Ошибка' };
+        case 'pending':
+        default:      return { cls: 'status-pending', text: 'Требует обновления' };
+    }
+}
+
+// Копирование таблицы в буфер обмена (TSV формат для Excel)
+async function copyTable() {
+    if (printers.length === 0) {
+        showToast('Нет данных для копирования', 'error');
+        return;
+    }
+    
+    const headers = ['#', 'Имя', 'IP', 'Модель', 'Счётчик', 'Дельта', 'Статус', 'Комментарий', 'Последний опрос'];
+    const rows = printers.map((p, i) => [
+        (i + 1).toString(),
+        p.name || '',
+        p.ip,
+        p.model || '',
+        p.page_count.toString(),
+        p.delta ? (p.delta > 0 ? '+' + p.delta : p.delta.toString()) : '',
+        getStatusInfo(p).text,
+        p.comment || '',
+        p.last_poll || ''
+    ]);
+    
+    const tsv = [headers.join('\t'), ...rows.map(r => r.join('\t'))].join('\n');
+    
+    try {
+        await navigator.clipboard.writeText(tsv);
+        showToast('Таблица скопирована в буфер обмена', 'success');
+    } catch (err) {
+        showToast('Ошибка копирования: ' + err, 'error');
+    }
 }
 
 // Делаем функции доступными из HTML (для onclick)

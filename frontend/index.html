@@ -18,6 +18,7 @@
                 <button id="btn-refresh-all" class="btn btn-secondary">🔄 Обновить всё</button>
                 <button id="btn-export" class="btn btn-secondary">📄 Экспорт HTML</button>
                 <button id="btn-settings" class="btn btn-secondary">⚙️ Настройки</button>
+                <button id="btn-copy" class="btn btn-secondary" title="Копировать таблицу">📋 Копировать</button>
             </div>
         </header>
 
@@ -81,11 +82,11 @@
                             <small class="form-hint">Только локальные сети: 10.x.x.x, 172.16-31.x.x, 192.168.x.x</small>
                         </div>
                         <div class="form-group">
-                            <label for="printer-name">Имя (авто, если пусто)</label>
+                            <label for="printer-name">Имя (пусто = авто по SNMP)</label>
                             <input type="text" id="printer-name" placeholder="FP-IT-M2040dn">
                         </div>
                         <div class="form-group">
-                            <label for="printer-model">Модель (авто, если пусто)</label>
+                            <label for="printer-model">Модель (пусто = авто по SNMP)</label>
                             <input type="text" id="printer-model" placeholder="ECOSYS M2040dn">
                         </div>
                         <div class="form-group">
@@ -95,6 +96,12 @@
                         <div class="form-group">
                             <label for="printer-timeout">Таймаут (сек)</label>
                             <input type="number" id="printer-timeout" value="2" min="1" max="30">
+                        </div>
+                        <div class="form-group">
+                            <label for="printer-comment">Комментарий</label>
+                            <textarea id="printer-comment" rows="2"
+                                placeholder="Напр.: в бухгалтерии, тонер меняли 01.10"></textarea>
+                            <small class="form-hint">Свободная заметка. Не изменяется при опросе.</small>
                         </div>
                         <div class="form-group">
                             <label class="checkbox-label">
@@ -118,6 +125,7 @@
                                 </div>
                             </div>
                         </div>
+
                     </form>
                 </div>
                 <div class="modal-footer">

@@ -31,6 +31,9 @@ type PrinterDTO struct {
 	Warning      int    `json:"warning"`
 	Critical     int    `json:"critical"`
 	ThresholdsOn bool   `json:"thresholds_enabled"`
+	NameManual   bool   `json:"name_manual"`
+	ModelManual  bool   `json:"model_manual"`
+	Comment      string `json:"comment"`
 }
 
 // AppSettingsDTO — настройки для JS
@@ -43,14 +46,17 @@ type AppSettingsDTO struct {
 
 // PrinterUpdateDTO — DTO для обновления принтера (без time.Time, чтобы Wails не ругался)
 type PrinterUpdateDTO struct {
-	IP        string `json:"ip"`
-	Name      string `json:"name"`
-	Model     string `json:"model"`
-	Community string `json:"community"`
-	Timeout   int    `json:"timeout"`
-	Enabled   bool   `json:"thresholds_enabled"`
-	Warning   int    `json:"warning"`
-	Critical  int    `json:"critical"`
+	IP          string `json:"ip"`
+	Name        string `json:"name"`
+	Model       string `json:"model"`
+	NameManual  bool   `json:"name_manual"`
+	ModelManual bool   `json:"model_manual"`
+	Comment     string `json:"comment"`
+	Community   string `json:"community"`
+	Timeout     int    `json:"timeout"`
+	Enabled     bool   `json:"thresholds_enabled"`
+	Warning     int    `json:"warning"`
+	Critical    int    `json:"critical"`
 }
 
 // PrinterLookupResult — результат автопоиска принтера по IP
@@ -113,7 +119,7 @@ func (a *App) GetPrinters() []PrinterDTO {
 	printers := a.store.GetPrinters()
 	result := make([]PrinterDTO, 0, len(printers))
 	for _, p := range printers {
-		result = append(result, a.toDTO(p, "", ""))
+		result = append(result, a.toDTO(p, "pending", "")) // было: a.toDTO(p, "", "")
 	}
 	return result
 }
@@ -135,6 +141,9 @@ func (a *App) AddPrinter(dto PrinterUpdateDTO) error {
 			Warning:  dto.Warning,
 			Critical: dto.Critical,
 		},
+		NameManual:  dto.NameManual,
+		ModelManual: dto.ModelManual,
+		Comment:     dto.Comment,
 	}
 
 	if err := a.store.AddPrinter(p); err != nil {
@@ -182,6 +191,9 @@ func (a *App) UpdatePrinter(oldIP string, dto PrinterUpdateDTO) error {
 			Warning:  dto.Warning,
 			Critical: dto.Critical,
 		},
+		NameManual:  dto.NameManual,
+		ModelManual: dto.ModelManual,
+		Comment:     dto.Comment,
 	}
 
 	return a.store.UpdatePrinter(oldIP, p)
@@ -224,16 +236,16 @@ func (a *App) PollPrinter(ip string) PrinterDTO {
 	info, err := snmp.GetFullInfo(p.IP, p.Community, p.Timeout)
 	if err != nil {
 		logger.Error("Ошибка опроса принтера", "ip", ip, "error", err)
-		return a.toDTO(*p, "offline", err.Error())
+		return a.toDTO(*p, "error", err.Error()) // было: a.toDTO(*p, "offline", err.Error())
 	}
 
-	// Обновляем имя и модель, если они пришли с принтера
+	// Обновляем имя и модель из SNMP, только если они НЕ заданы вручную
 	changed := false
-	if info.Name != "" && info.Name != p.IP && info.Name != p.Name {
+	if !p.NameManual && info.Name != "" && info.Name != p.IP {
 		p.Name = info.Name
 		changed = true
 	}
-	if info.Model != "" && info.Model != "Неизвестная модель" && info.Model != p.Model {
+	if !p.ModelManual && info.Model != "" && info.Model != "Неизвестная модель" {
 		p.Model = info.Model
 		changed = true
 	}
@@ -435,6 +447,9 @@ func (a *App) toDTO(p storage.Printer, status, statusMsg string) PrinterDTO {
 		IP:           p.IP,
 		Name:         p.Name,
 		Model:        p.Model,
+		NameManual:   p.NameManual,
+		ModelManual:  p.ModelManual,
+		Comment:      p.Comment,
 		Community:    p.Community,
 		Timeout:      p.Timeout,
 		Status:       status,

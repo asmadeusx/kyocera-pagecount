@@ -32,6 +32,9 @@ export namespace main {
 	    warning: number;
 	    critical: number;
 	    thresholds_enabled: boolean;
+	    name_manual: boolean;
+	    model_manual: boolean;
+	    comment: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PrinterDTO(source);
@@ -52,6 +55,9 @@ export namespace main {
 	        this.warning = source["warning"];
 	        this.critical = source["critical"];
 	        this.thresholds_enabled = source["thresholds_enabled"];
+	        this.name_manual = source["name_manual"];
+	        this.model_manual = source["model_manual"];
+	        this.comment = source["comment"];
 	    }
 	}
 	export class PrinterLookupResult {
@@ -76,6 +82,9 @@ export namespace main {
 	    ip: string;
 	    name: string;
 	    model: string;
+	    name_manual: boolean;
+	    model_manual: boolean;
+	    comment: string;
 	    community: string;
 	    timeout: number;
 	    thresholds_enabled: boolean;
@@ -91,6 +100,9 @@ export namespace main {
 	        this.ip = source["ip"];
 	        this.name = source["name"];
 	        this.model = source["model"];
+	        this.name_manual = source["name_manual"];
+	        this.model_manual = source["model_manual"];
+	        this.comment = source["comment"];
 	        this.community = source["community"];
 	        this.timeout = source["timeout"];
 	        this.thresholds_enabled = source["thresholds_enabled"];
