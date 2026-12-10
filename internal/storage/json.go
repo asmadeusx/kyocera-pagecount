@@ -38,8 +38,8 @@ type Printer struct {
 type AppSettings struct {
 	DefaultCommunity string `json:"default_community"`
 	DefaultTimeout   int    `json:"default_timeout"`
-	Language         string `json:"language"` // "ru" или "en"
-	Theme            string `json:"theme"`    // "light" или "dark"
+	Language         string `json:"ru"`   // "ru" или "en"
+	Theme            string `json:"dark"` // "light" или "dark"
 }
 
 // AppConfig — полный конфиг приложения

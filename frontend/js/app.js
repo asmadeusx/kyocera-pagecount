@@ -1,7 +1,7 @@
 // Состояние приложения
 let printers = [];
 let currentSort = { field: 'name', direction: 'asc' };
-let currentTheme = 'light';
+let currentTheme = 'dark';
 
 // Инициализация при загрузке
 document.addEventListener('DOMContentLoaded', async () => {
