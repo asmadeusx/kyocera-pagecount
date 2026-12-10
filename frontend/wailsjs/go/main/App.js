@@ -34,6 +34,10 @@ export function ImportConfig() {
   return window['go']['main']['App']['ImportConfig']();
 }
 
+export function LookupPrinter(arg1, arg2, arg3) {
+  return window['go']['main']['App']['LookupPrinter'](arg1, arg2, arg3);
+}
+
 export function PollAll() {
   return window['go']['main']['App']['PollAll']();
 }

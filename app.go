@@ -41,6 +41,26 @@ type AppSettingsDTO struct {
 	Theme            string `json:"theme"`
 }
 
+// PrinterUpdateDTO — DTO для обновления принтера (без time.Time, чтобы Wails не ругался)
+type PrinterUpdateDTO struct {
+	IP        string `json:"ip"`
+	Name      string `json:"name"`
+	Model     string `json:"model"`
+	Community string `json:"community"`
+	Timeout   int    `json:"timeout"`
+	Enabled   bool   `json:"thresholds_enabled"`
+	Warning   int    `json:"warning"`
+	Critical  int    `json:"critical"`
+}
+
+// PrinterLookupResult — результат автопоиска принтера по IP
+type PrinterLookupResult struct {
+	Name      string `json:"name"`
+	Model     string `json:"model"`
+	PageCount int    `json:"page_count"`
+	Error     string `json:"error,omitempty"`
+}
+
 // App — главное приложение Wails
 type App struct {
 	ctx   context.Context
@@ -129,9 +149,55 @@ func (a *App) RemovePrinter(ip string) error {
 	return nil
 }
 
-// UpdatePrinter обновляет существующий принтер
-func (a *App) UpdatePrinter(oldIP string, p storage.Printer) error {
+// UpdatePrinter обновляет существующий принтер (принимает DTO без time.Time)
+func (a *App) UpdatePrinter(oldIP string, dto PrinterUpdateDTO) error {
+	// Находим текущий принтер, чтобы сохранить историю
+	var existing *storage.Printer
+	for i := range a.store.GetPrinters() {
+		if a.store.GetPrinters()[i].IP == oldIP {
+			existing = &a.store.GetPrinters()[i]
+			break
+		}
+	}
+	if existing == nil {
+		return fmt.Errorf("принтер с IP %s не найден", oldIP)
+	}
+
+	// Собираем новый принтер, сохраняя историю
+	p := storage.Printer{
+		IP:        dto.IP,
+		Name:      dto.Name,
+		Model:     dto.Model,
+		Community: dto.Community,
+		Timeout:   dto.Timeout,
+		History:   existing.History, // сохраняем историю
+		AddedAt:   existing.AddedAt,
+		Thresholds: storage.ThresholdConfig{
+			Enabled:  dto.Enabled,
+			Warning:  dto.Warning,
+			Critical: dto.Critical,
+		},
+	}
+
 	return a.store.UpdatePrinter(oldIP, p)
+}
+
+// LookupPrinter делает SNMP-опрос и возвращает имя/модель/счётчик для формы добавления
+func (a *App) LookupPrinter(ip, community string, timeout int) PrinterLookupResult {
+	if err := snmp.ValidateIP(ip); err != nil {
+		return PrinterLookupResult{Error: err.Error()}
+	}
+
+	info, err := snmp.GetFullInfo(ip, community, timeout)
+	if err != nil {
+		return PrinterLookupResult{Error: err.Error()}
+	}
+
+	return PrinterLookupResult{
+		Name:      info.Name,
+		Model:     info.Model,
+		PageCount: info.PageCount,
+	}
 }
 
 // PollPrinter опрашивает один принтер и возвращает обновлённые данные

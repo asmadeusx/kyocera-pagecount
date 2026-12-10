@@ -40,14 +40,14 @@ function renderPrinters() {
     const tbody = document.getElementById('printers-body');
     const emptyState = document.getElementById('empty-state');
     const searchTerm = document.getElementById('search').value.toLowerCase();
-    
+
     // Фильтрация
-    let filtered = printers.filter(p => 
+    let filtered = printers.filter(p =>
         (p.name || '').toLowerCase().includes(searchTerm) ||
         (p.ip || '').toLowerCase().includes(searchTerm) ||
         (p.model || '').toLowerCase().includes(searchTerm)
     );
-    
+
     // Сортировка
     filtered.sort((a, b) => {
         let va = a[currentSort.field];
@@ -60,14 +60,14 @@ function renderPrinters() {
         if (va > vb) return currentSort.direction === 'asc' ? 1 : -1;
         return 0;
     });
-    
+
     // Отображение
     if (filtered.length === 0) {
         tbody.innerHTML = '';
         emptyState.style.display = 'block';
         return;
     }
-    
+
     emptyState.style.display = 'none';
     tbody.innerHTML = filtered.map((p, i) => {
         const rowClass = getRowClass(p);
@@ -75,7 +75,7 @@ function renderPrinters() {
         const statusText = p.status === 'ok' ? 'OK' : (p.status === 'offline' ? 'Нет связи' : 'Ошибка');
         const deltaText = p.delta ? (p.delta > 0 ? '+' + formatNumber(p.delta) : formatNumber(p.delta)) : '—';
         const statusMsg = p.status_msg ? '<br><small style="color:var(--text-muted)">' + escapeHtml(p.status_msg) + '</small>' : '';
-        
+
         return `
             <tr class="${rowClass}">
                 <td>${i + 1}</td>
@@ -159,6 +159,9 @@ function openAddPrinter() {
     document.getElementById('printer-timeout').value = document.getElementById('settings-timeout').value || 2;
     document.getElementById('printer-thresholds-enabled').checked = false;
     document.getElementById('thresholds-group').style.display = 'none';
+    // Сброс состояния кнопки lookup
+    document.getElementById('btn-lookup').disabled = false;
+    document.getElementById('btn-lookup').textContent = '🔍';
     openModal('modal-printer');
 }
 
@@ -166,7 +169,7 @@ function openAddPrinter() {
 function editPrinter(ip) {
     const p = printers.find(pr => pr.ip === ip);
     if (!p) return;
-    
+
     document.getElementById('modal-printer-title').textContent = 'Редактировать принтер';
     document.getElementById('printer-old-ip').value = p.ip;
     document.getElementById('printer-ip').value = p.ip;
@@ -202,7 +205,7 @@ async function savePrinter() {
         form.reportValidity();
         return;
     }
-    
+
     const oldIP = document.getElementById('printer-old-ip').value;
     const ip = document.getElementById('printer-ip').value;
     const name = document.getElementById('printer-name').value;
@@ -212,7 +215,7 @@ async function savePrinter() {
     const thresholdsEnabled = document.getElementById('printer-thresholds-enabled').checked;
     const warning = parseInt(document.getElementById('printer-threshold-warning').value) || 50000;
     const critical = parseInt(document.getElementById('printer-threshold-critical').value) || 100000;
-    
+
     try {
         if (oldIP) {
             await window.go.main.App.UpdatePrinter(oldIP, {
@@ -239,7 +242,7 @@ async function saveSettings() {
         language: document.getElementById('settings-language').value,
         theme: document.getElementById('settings-theme').value,
     };
-    
+
     try {
         await window.go.main.App.UpdateSettings(settings);
         currentTheme = settings.theme;
@@ -298,6 +301,42 @@ function showToast(message, type = 'info') {
     setTimeout(() => toast.remove(), 4000);
 }
 
+// Автозаполнение по SNMP
+async function lookupPrinter() {
+    const ip = document.getElementById('printer-ip').value;
+    const community = document.getElementById('printer-community').value || 'public';
+    const timeout = parseInt(document.getElementById('printer-timeout').value) || 2;
+
+    if (!ip) {
+        showToast('Сначала введите IP-адрес', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btn-lookup');
+    btn.disabled = true;
+    btn.textContent = '⏳';
+    showToast('Поиск принтера...', 'info');
+
+    try {
+        const result = await window.go.main.App.LookupPrinter(ip, community, timeout);
+        if (result.error) {
+            showToast('Ошибка: ' + result.error, 'error');
+        } else {
+            // Заполняем поля, если они пустые
+            const nameField = document.getElementById('printer-name');
+            const modelField = document.getElementById('printer-model');
+            if (!nameField.value) nameField.value = result.name || '';
+            if (!modelField.value) modelField.value = result.model || '';
+            showToast(`Найден: ${result.name} (${result.model}) — ${result.page_count.toLocaleString('ru-RU')} стр.`, 'success');
+        }
+    } catch (err) {
+        showToast('Ошибка: ' + err, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍';
+    }
+}
+
 // Event listeners
 function setupEventListeners() {
     document.getElementById('btn-add').addEventListener('click', openAddPrinter);
@@ -305,22 +344,22 @@ function setupEventListeners() {
     document.getElementById('btn-export').addEventListener('click', exportHTML);
     document.getElementById('btn-settings').addEventListener('click', () => openModal('modal-settings'));
     document.getElementById('btn-theme').addEventListener('click', toggleTheme);
-    
+
     document.getElementById('btn-save-printer').addEventListener('click', savePrinter);
     document.getElementById('btn-save-settings').addEventListener('click', saveSettings);
-    
+
     document.querySelectorAll('[data-close]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-    
+
     document.querySelectorAll('.modal').forEach(modal => {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeModal(modal.id);
         });
     });
-    
+
     document.getElementById('search').addEventListener('input', renderPrinters);
-    
+
     document.querySelectorAll('th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
             const field = th.dataset.sort;
@@ -333,11 +372,11 @@ function setupEventListeners() {
             renderPrinters();
         });
     });
-    
+
     document.getElementById('printer-thresholds-enabled').addEventListener('change', (e) => {
         document.getElementById('thresholds-group').style.display = e.target.checked ? 'block' : 'none';
     });
-    
+
     // Горячие клавиши
     document.addEventListener('keydown', (e) => {
         if (e.ctrlKey && e.key === 'n') {
@@ -356,9 +395,11 @@ function setupEventListeners() {
             document.querySelectorAll('.modal').forEach(m => closeModal(m.id));
         }
     });
+    document.getElementById('btn-lookup').addEventListener('click', lookupPrinter);
 }
 
 // Делаем функции доступными из HTML (для onclick)
 window.pollPrinter = pollPrinter;
 window.editPrinter = editPrinter;
 window.deletePrinter = deletePrinter;
+window.lookupPrinter = lookupPrinter;
