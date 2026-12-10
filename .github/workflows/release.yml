@@ -42,12 +42,26 @@ jobs:
         run: |
           Get-FileHash kyocera-pagecount_${{ github.ref_name }}_windows_amd64.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  kyocera-pagecount_${{ github.ref_name }}_windows_amd64.zip" } | Out-File -FilePath checksums.txt -Encoding UTF8
 
+      - name: Generate changelog
+        id: changelog
+        run: |
+          $changelog = git log $(git describe --tags --abbrev=0)..HEAD --pretty=format:"- %s" | Where-Object { $_ -match '^(feat|fix|docs|perf|refactor):' }
+          if ($changelog) {
+            $body = "## Changes`n`n" + ($changelog -join "`n")
+          } else {
+            $body = "No significant changes."
+          }
+          $body | Out-File -FilePath changelog.md -Encoding UTF8
+          echo "body<<EOF" >> $env:GITHUB_OUTPUT
+          echo $body >> $env:GITHUB_OUTPUT
+          echo "EOF" >> $env:GITHUB_OUTPUT
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             kyocera-pagecount_${{ github.ref_name }}_windows_amd64.zip
             checksums.txt
-          generate_release_notes: true
+          body_path: changelog.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
