@@ -28,7 +28,6 @@ export namespace main {
 	    community: string;
 	    timeout: number;
 	    page_count: number;
-	    deltas: number[];
 	    status: string;
 	    status_msg: string;
 	    last_poll: string;
@@ -51,7 +50,6 @@ export namespace main {
 	        this.community = source["community"];
 	        this.timeout = source["timeout"];
 	        this.page_count = source["page_count"];
-	        this.deltas = source["deltas"];
 	        this.status = source["status"];
 	        this.status_msg = source["status_msg"];
 	        this.last_poll = source["last_poll"];
@@ -108,6 +106,61 @@ export namespace main {
 	        this.thresholds_enabled = source["thresholds_enabled"];
 	        this.warning = source["warning"];
 	        this.critical = source["critical"];
+	    }
+	}
+
+}
+
+export namespace storage {
+	
+	export class Timeline {
+	    dates: string[];
+	    cells: Record<string, Array<TimelineCell>>;
+	
+	    static createFrom(source: any = {}) {
+	        return new Timeline(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.dates = source["dates"];
+	        this.cells = this.convertValues(source["cells"], Array<TimelineCell>, true);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TimelineCell {
+	    has_value: boolean;
+	    value: number;
+	    has_delta: boolean;
+	    delta: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TimelineCell(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.has_value = source["has_value"];
+	        this.value = source["value"];
+	        this.has_delta = source["has_delta"];
+	        this.delta = source["delta"];
 	    }
 	}
 

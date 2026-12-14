@@ -6,6 +6,10 @@ export function AddPrinter(arg1) {
   return window['go']['main']['App']['AddPrinter'](arg1);
 }
 
+export function ConfirmDialog(arg1, arg2) {
+  return window['go']['main']['App']['ConfirmDialog'](arg1, arg2);
+}
+
 export function ExportConfig() {
   return window['go']['main']['App']['ExportConfig']();
 }
@@ -24,6 +28,10 @@ export function GetSettings() {
 
 export function GetTheme() {
   return window['go']['main']['App']['GetTheme']();
+}
+
+export function GetTimeline() {
+  return window['go']['main']['App']['GetTimeline']();
 }
 
 export function GetTranslation(arg1) {
