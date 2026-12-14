@@ -27,15 +27,11 @@ func GenerateHTMLReport(printers []storage.Printer, config ReportConfig) (string
 		config.Period = "all"
 	}
 
-	// Фильтруем принтеры по периоду
 	filtered := filterByPeriod(printers, config.Period)
-
-	// Генерируем HTML
 	html := buildHTML(filtered, config)
 	return html, nil
 }
 
-// filterByPeriod фильтрует историю принтеров по периоду
 func filterByPeriod(printers []storage.Printer, period string) []storage.Printer {
 	if period == "all" {
 		return printers
@@ -68,13 +64,11 @@ func filterByPeriod(printers []storage.Printer, period string) []storage.Printer
 	return filtered
 }
 
-// buildHTML собирает полный HTML-документ
 func buildHTML(printers []storage.Printer, config ReportConfig) string {
 	translations := getTranslations(config.Language)
 
 	var sb strings.Builder
 
-	// DOCTYPE и head
 	sb.WriteString("<!DOCTYPE html>\n<html lang=\"")
 	sb.WriteString(config.Language)
 	sb.WriteString("\">\n<head>\n")
@@ -154,16 +148,33 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 	for i, p := range printers {
 		rowClass := getRowClass(p)
 		currentCount := 0
-		delta := 0
 		lastPoll := ""
 
 		if len(p.History) > 0 {
 			currentCount = p.History[len(p.History)-1].Count
-			if len(p.History) > 1 {
-				prevCount := p.History[len(p.History)-2].Count
-				delta = currentCount - prevCount
-			}
 			lastPoll = p.History[len(p.History)-1].Date.Format("02.01.2006 15:04")
+		}
+
+		// Собираем последние 5 дельт
+		var deltas []int
+		if len(p.History) > 1 {
+			for j := len(p.History) - 1; j > 0 && len(deltas) < 5; j-- {
+				deltas = append([]int{p.History[j].Delta}, deltas...)
+			}
+		}
+
+		// Форматируем дельты в строку
+		deltaText := "—"
+		if len(deltas) > 0 {
+			var parts []string
+			for _, d := range deltas {
+				if d > 0 {
+					parts = append(parts, fmt.Sprintf("+%d", d))
+				} else {
+					parts = append(parts, fmt.Sprintf("%d", d))
+				}
+			}
+			deltaText = strings.Join(parts, ", ")
 		}
 
 		sb.WriteString(fmt.Sprintf("        <tr class=\"%s\">\n", rowClass))
@@ -172,7 +183,7 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", p.IP))
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Model)))
 		sb.WriteString(fmt.Sprintf("          <td class=\"count\">%s</td>\n", formatNumber(currentCount)))
-		sb.WriteString(fmt.Sprintf("          <td class=\"delta\">%s</td>\n", formatDelta(delta)))
+		sb.WriteString(fmt.Sprintf("          <td class=\"delta\">%s</td>\n", deltaText))
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", lastPoll))
 		sb.WriteString(fmt.Sprintf("          <td>%s</td>\n", escapeHTML(p.Comment)))
 		sb.WriteString("        </tr>\n")
@@ -182,7 +193,7 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 	sb.WriteString("    </table>\n")
 	sb.WriteString("  </section>\n\n")
 
-	// Footer с дисклеймером
+	// Footer
 	sb.WriteString("  <footer>\n")
 	sb.WriteString("    <p class=\"disclaimer\">")
 	sb.WriteString(translations["disclaimer"])
@@ -195,7 +206,6 @@ func buildHTML(printers []storage.Printer, config ReportConfig) string {
 	return sb.String()
 }
 
-// getRowClass возвращает CSS-класс строки в зависимости от порогов
 func getRowClass(p storage.Printer) string {
 	if !p.Thresholds.Enabled || len(p.History) == 0 {
 		return ""
@@ -211,7 +221,6 @@ func getRowClass(p storage.Printer) string {
 	return ""
 }
 
-// formatNumber форматирует число с разделителями тысяч
 func formatNumber(n int) string {
 	if n == 0 {
 		return "0"
@@ -227,19 +236,6 @@ func formatNumber(n int) string {
 	return result.String()
 }
 
-// formatDelta форматирует дельту
-func formatDelta(delta int) string {
-	if delta == 0 {
-		return "—"
-	}
-	if delta > 0 {
-		return fmt.Sprintf("+%s", formatNumber(delta))
-	}
-	// Для отрицательных — без разделителей (числа маленькие)
-	return fmt.Sprintf("%d", delta)
-}
-
-// escapeHTML экранирует HTML-символы
 func escapeHTML(s string) string {
 	s = strings.ReplaceAll(s, "&", "&amp;")
 	s = strings.ReplaceAll(s, "<", "&lt;")
@@ -248,161 +244,68 @@ func escapeHTML(s string) string {
 	return s
 }
 
-// getCSS возвращает CSS-стили для темы
 func getCSS(theme string) string {
 	baseCSS := `
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
-      padding: 20px;
+      line-height: 1.6; padding: 20px;
     }
     header {
-      margin-bottom: 30px;
-      padding-bottom: 20px;
+      margin-bottom: 30px; padding-bottom: 20px;
       border-bottom: 2px solid #333;
     }
-    h1 {
-      font-size: 2em;
-      margin-bottom: 10px;
-    }
-    .subtitle {
-      color: #666;
-      font-size: 1.1em;
-    }
-    .generated {
-      color: #999;
-      font-size: 0.9em;
-      margin-top: 10px;
-    }
-    .summary {
-      margin-bottom: 30px;
-    }
-    .stats {
-      display: flex;
-      gap: 30px;
-      margin-top: 15px;
-    }
-    .stat {
-      display: flex;
-      flex-direction: column;
-    }
-    .stat-value {
-      font-size: 2em;
-      font-weight: bold;
-    }
-    .stat-label {
-      color: #666;
-      font-size: 0.9em;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 15px;
-    }
-    th, td {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 1px solid #ddd;
-    }
-    th {
-      background: #f5f5f5;
-      font-weight: 600;
-    }
-    .count {
-      font-weight: bold;
-      font-size: 1.1em;
-    }
-    .delta {
-      color: #0066cc;
-    }
-    .warning {
-      background: #fff3cd;
-    }
-    .critical {
-      background: #f8d7da;
-    }
+    h1 { font-size: 2em; margin-bottom: 10px; }
+    .subtitle { color: #666; font-size: 1.1em; }
+    .generated { color: #999; font-size: 0.9em; margin-top: 10px; }
+    .summary { margin-bottom: 30px; }
+    .stats { display: flex; gap: 30px; margin-top: 15px; }
+    .stat { display: flex; flex-direction: column; }
+    .stat-value { font-size: 2em; font-weight: bold; }
+    .stat-label { color: #666; font-size: 0.9em; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    th { background: #f5f5f5; font-weight: 600; }
+    .count { font-weight: bold; font-size: 1.1em; }
+    .delta { color: #0066cc; }
+    .warning { background: #fff3cd; }
+    .critical { background: #f8d7da; }
     footer {
-      margin-top: 40px;
-      padding-top: 20px;
+      margin-top: 40px; padding-top: 20px;
       border-top: 1px solid #ddd;
-      font-size: 0.85em;
-      color: #999;
+      font-size: 0.85em; color: #999;
     }
-    .disclaimer {
-      font-style: italic;
-      margin-bottom: 10px;
-    }
+    .disclaimer { font-style: italic; margin-bottom: 10px; }
   `
 
 	if theme == "dark" {
 		baseCSS += `
-    body {
-      background: #1e1e1e;
-      color: #e0e0e0;
-    }
-    header {
-      border-bottom-color: #e0e0e0;
-    }
-    .subtitle, .stat-label {
-      color: #aaa;
-    }
-    th {
-      background: #2d2d2d;
-    }
-    td {
-      border-bottom-color: #444;
-    }
-    .warning {
-      background: #5c4a1e;
-    }
-    .critical {
-      background: #5c1e1e;
-    }
-    footer {
-      border-top-color: #444;
-    }
+    body { background: #1e1e1e; color: #e0e0e0; }
+    header { border-bottom-color: #e0e0e0; }
+    .subtitle, .stat-label { color: #aaa; }
+    th { background: #2d2d2d; }
+    td { border-bottom-color: #444; }
+    .warning { background: #5c4a1e; }
+    .critical { background: #5c1e1e; }
+    footer { border-top-color: #444; }
   `
 	}
 
-	// CSS для печати
 	baseCSS += `
     @media print {
-      body {
-        padding: 0;
-        background: white;
-        color: black;
-      }
-      header {
-        border-bottom-color: black;
-      }
-      .warning, .critical {
-        background: white;
-      }
-      .warning td:first-child,
-      .critical td:first-child {
-        border-left: 4px solid;
-      }
-      .warning td:first-child {
-        border-left-color: orange;
-      }
-      .critical td:first-child {
-        border-left-color: red;
-      }
-      footer {
-        border-top-color: black;
-      }
+      body { padding: 0; background: white; color: black; }
+      header { border-bottom-color: black; }
+      .warning, .critical { background: white; }
+      .warning td:first-child, .critical td:first-child { border-left: 4px solid; }
+      .warning td:first-child { border-left-color: orange; }
+      .critical td:first-child { border-left-color: red; }
+      footer { border-top-color: black; }
     }
   `
 
 	return baseCSS
 }
 
-// getTranslations возвращает переводы для отчёта
 func getTranslations(lang string) map[string]string {
 	if lang == "en" {
 		return map[string]string{
@@ -416,14 +319,13 @@ func getTranslations(lang string) map[string]string {
 			"col_name":        "Name",
 			"col_model":       "Model",
 			"col_current":     "Current count",
-			"col_delta":       "Delta",
+			"col_delta":       "Delta (last 5)",
 			"col_last_poll":   "Last poll",
-			"disclaimer":      "Kyocera PageCount is an independent project. Kyocera® is a registered trademark of Kyocera Corporation.",
 			"col_comment":     "Comment",
+			"disclaimer":      "Kyocera PageCount is an independent project. Kyocera® is a registered trademark of Kyocera Corporation.",
 		}
 	}
 
-	// Русский по умолчанию
 	return map[string]string{
 		"report_title":    "Отчёт",
 		"report_subtitle": "Отчёт по мониторингу счётчиков страниц принтеров",
@@ -435,9 +337,9 @@ func getTranslations(lang string) map[string]string {
 		"col_name":        "Имя",
 		"col_model":       "Модель",
 		"col_current":     "Текущий счётчик",
-		"col_delta":       "Дельта",
+		"col_delta":       "Дельта (последние 5)",
 		"col_last_poll":   "Последний опрос",
-		"disclaimer":      "Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.",
 		"col_comment":     "Комментарий",
+		"disclaimer":      "Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.",
 	}
 }

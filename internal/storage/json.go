@@ -12,6 +12,7 @@ import (
 type Snapshot struct {
 	Date  time.Time `json:"date"`
 	Count int       `json:"count"`
+	Delta int       `json:"delta"`
 }
 
 // ThresholdConfig — настройки порогов уведомлений для принтера
@@ -232,9 +233,17 @@ func (s *Store) RemovePrinter(ip string) error {
 func (s *Store) AddSnapshot(ip string, count int) error {
 	for i, p := range s.config.Printers {
 		if p.IP == ip {
+			// Вычисляем дельту
+			delta := 0
+			if len(p.History) > 0 {
+				lastCount := p.History[len(p.History)-1].Count
+				delta = count - lastCount
+			}
+
 			snapshot := Snapshot{
 				Date:  time.Now(),
 				Count: count,
+				Delta: delta,
 			}
 			s.config.Printers[i].History = append(s.config.Printers[i].History, snapshot)
 			now := time.Now()
@@ -245,19 +254,23 @@ func (s *Store) AddSnapshot(ip string, count int) error {
 	return fmt.Errorf("принтер с IP %s не найден", ip)
 }
 
-// GetPrinterDelta возвращает разницу между последним и предпоследним снимком
-func (s *Store) GetPrinterDelta(ip string) (int, error) {
+// GetPrinterDeltas возвращает последние N дельт для принтера
+func (s *Store) GetPrinterDeltas(ip string, count int) ([]int, error) {
 	for _, p := range s.config.Printers {
 		if p.IP == ip {
 			if len(p.History) < 2 {
-				return 0, nil // Недостаточно данных
+				return []int{}, nil
 			}
-			last := p.History[len(p.History)-1].Count
-			prev := p.History[len(p.History)-2].Count
-			return last - prev, nil
+
+			var deltas []int
+			// Берём последние count дельт (пропуская первый снимок, у него дельта=0)
+			for i := len(p.History) - 1; i > 0 && len(deltas) < count; i-- {
+				deltas = append([]int{p.History[i].Delta}, deltas...)
+			}
+			return deltas, nil
 		}
 	}
-	return 0, fmt.Errorf("принтер с IP %s не найден", ip)
+	return nil, fmt.Errorf("принтер с IP %s не найден", ip)
 }
 
 // UpdateSettings обновляет настройки

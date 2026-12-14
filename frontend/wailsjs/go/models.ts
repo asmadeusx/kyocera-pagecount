@@ -22,19 +22,19 @@ export namespace main {
 	    ip: string;
 	    name: string;
 	    model: string;
+	    name_manual: boolean;
+	    model_manual: boolean;
+	    comment: string;
 	    community: string;
 	    timeout: number;
 	    page_count: number;
-	    delta: number;
+	    deltas: number[];
 	    status: string;
 	    status_msg: string;
 	    last_poll: string;
 	    warning: number;
 	    critical: number;
 	    thresholds_enabled: boolean;
-	    name_manual: boolean;
-	    model_manual: boolean;
-	    comment: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PrinterDTO(source);
@@ -45,19 +45,19 @@ export namespace main {
 	        this.ip = source["ip"];
 	        this.name = source["name"];
 	        this.model = source["model"];
+	        this.name_manual = source["name_manual"];
+	        this.model_manual = source["model_manual"];
+	        this.comment = source["comment"];
 	        this.community = source["community"];
 	        this.timeout = source["timeout"];
 	        this.page_count = source["page_count"];
-	        this.delta = source["delta"];
+	        this.deltas = source["deltas"];
 	        this.status = source["status"];
 	        this.status_msg = source["status_msg"];
 	        this.last_poll = source["last_poll"];
 	        this.warning = source["warning"];
 	        this.critical = source["critical"];
 	        this.thresholds_enabled = source["thresholds_enabled"];
-	        this.name_manual = source["name_manual"];
-	        this.model_manual = source["model_manual"];
-	        this.comment = source["comment"];
 	    }
 	}
 	export class PrinterLookupResult {

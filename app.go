@@ -21,19 +21,19 @@ type PrinterDTO struct {
 	IP           string `json:"ip"`
 	Name         string `json:"name"`
 	Model        string `json:"model"`
-	Community    string `json:"community"`
-	Timeout      int    `json:"timeout"`
-	PageCount    int    `json:"page_count"`
-	Delta        int    `json:"delta"`
-	Status       string `json:"status"` // "ok", "offline", "error"
-	StatusMsg    string `json:"status_msg"`
-	LastPoll     string `json:"last_poll"` // форматированная строка
-	Warning      int    `json:"warning"`
-	Critical     int    `json:"critical"`
-	ThresholdsOn bool   `json:"thresholds_enabled"`
 	NameManual   bool   `json:"name_manual"`
 	ModelManual  bool   `json:"model_manual"`
 	Comment      string `json:"comment"`
+	Community    string `json:"community"`
+	Timeout      int    `json:"timeout"`
+	PageCount    int    `json:"page_count"`
+	Deltas       []int  `json:"deltas"` // ← было Delta int, стало Deltas []int
+	Status       string `json:"status"`
+	StatusMsg    string `json:"status_msg"`
+	LastPoll     string `json:"last_poll"`
+	Warning      int    `json:"warning"`
+	Critical     int    `json:"critical"`
+	ThresholdsOn bool   `json:"thresholds_enabled"`
 }
 
 // AppSettingsDTO — настройки для JS
@@ -441,9 +441,24 @@ func (a *App) SetTheme(theme string) error {
 
 // ==================== ВСПОМОГАТЕЛЬНЫЕ ====================
 
-// toDTO конвертирует storage.Printer в PrinterDTO
 func (a *App) toDTO(p storage.Printer, status, statusMsg string) PrinterDTO {
-	dto := PrinterDTO{
+	// Сначала вычисляем значения из истории
+	currentCount := 0
+	lastPoll := ""
+	var deltas []int
+
+	if len(p.History) > 0 {
+		last := p.History[len(p.History)-1]
+		currentCount = last.Count
+		lastPoll = last.Date.Format("02.01.2006 15:04")
+
+		// Последние 5 дельт
+		for i := len(p.History) - 1; i > 0 && len(deltas) < 5; i-- {
+			deltas = append([]int{p.History[i].Delta}, deltas...)
+		}
+	}
+
+	return PrinterDTO{
 		IP:           p.IP,
 		Name:         p.Name,
 		Model:        p.Model,
@@ -452,24 +467,15 @@ func (a *App) toDTO(p storage.Printer, status, statusMsg string) PrinterDTO {
 		Comment:      p.Comment,
 		Community:    p.Community,
 		Timeout:      p.Timeout,
+		PageCount:    currentCount,
+		Deltas:       deltas,
 		Status:       status,
 		StatusMsg:    statusMsg,
+		LastPoll:     lastPoll,
 		Warning:      p.Thresholds.Warning,
 		Critical:     p.Thresholds.Critical,
 		ThresholdsOn: p.Thresholds.Enabled,
 	}
-
-	if len(p.History) > 0 {
-		last := p.History[len(p.History)-1]
-		dto.PageCount = last.Count
-		dto.LastPoll = last.Date.Format("02.01.2006 15:04")
-		if len(p.History) > 1 {
-			prev := p.History[len(p.History)-2].Count
-			dto.Delta = last.Count - prev
-		}
-	}
-
-	return dto
 }
 
 // getLogPath определяет путь к лог-файлу

@@ -76,7 +76,11 @@ function renderPrinters() {
         const st = getStatusInfo(p);
         const statusClass = st.cls;
         const statusText = st.text;
-        const deltaText = p.delta ? (p.delta > 0 ? '+' + formatNumber(p.delta) : formatNumber(p.delta)) : '—';
+        // Форматируем последние 5 дельт
+        let deltaText = '—';
+        if (p.deltas && p.deltas.length > 0) {
+            deltaText = p.deltas.map(d => d > 0 ? '+' + d : d).join(', ');
+        }
         const statusMsg = p.status_msg ? '<br><small style="color:var(--text-muted)">' + escapeHtml(p.status_msg) + '</small>' : '';
 
         return `
@@ -453,10 +457,10 @@ function setupEventListeners() {
 // Маппинг статуса в класс и текст бейджа
 function getStatusInfo(p) {
     switch (p.status) {
-        case 'ok':    return { cls: 'status-ok',     text: 'OK' };
-        case 'error': return { cls: 'status-error',  text: 'Ошибка' };
+        case 'ok': return { cls: 'status-ok', text: 'OK' };
+        case 'error': return { cls: 'status-error', text: 'Ошибка' };
         case 'pending':
-        default:      return { cls: 'status-pending', text: 'Требует обновления' };
+        default: return { cls: 'status-pending', text: 'Требует обновления' };
     }
 }
 
@@ -466,7 +470,7 @@ async function copyTable() {
         showToast('Нет данных для копирования', 'error');
         return;
     }
-    
+
     const headers = ['#', 'Имя', 'IP', 'Модель', 'Счётчик', 'Дельта', 'Статус', 'Комментарий', 'Последний опрос'];
     const rows = printers.map((p, i) => [
         (i + 1).toString(),
@@ -474,14 +478,14 @@ async function copyTable() {
         p.ip,
         p.model || '',
         p.page_count.toString(),
-        p.delta ? (p.delta > 0 ? '+' + p.delta : p.delta.toString()) : '',
+        (p.deltas && p.deltas.length > 0) ? p.deltas.map(d => d > 0 ? '+' + d : d).join(', ') : '',
         getStatusInfo(p).text,
         p.comment || '',
         p.last_poll || ''
     ]);
-    
+
     const tsv = [headers.join('\t'), ...rows.map(r => r.join('\t'))].join('\n');
-    
+
     try {
         await navigator.clipboard.writeText(tsv);
         showToast('Таблица скопирована в буфер обмена', 'success');

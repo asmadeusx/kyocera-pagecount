@@ -158,12 +158,12 @@ func TestAddSnapshot(t *testing.T) {
 	store.AddSnapshot("192.168.1.100", 1500)
 
 	// Проверяем дельту
-	delta, err := store.GetPrinterDelta("192.168.1.100")
+	deltas, err := store.GetPrinterDeltas("192.168.1.100", 5)
 	if err != nil {
 		t.Fatalf("ошибка получения дельты: %v", err)
 	}
-	if delta != 500 {
-		t.Errorf("ожидалась дельта 500, получено %d", delta)
+	if len(deltas) != 1 || deltas[0] != 500 {
+		t.Errorf("ожидалась дельта [500], получено %v", deltas)
 	}
 }
 

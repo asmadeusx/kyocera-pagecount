@@ -15,8 +15,8 @@ func TestGenerateHTMLReport(t *testing.T) {
 			Name:  "Test Printer 1",
 			Model: "Kyocera ECOSYS M2040dn",
 			History: []storage.Snapshot{
-				{Date: time.Now().Add(-24 * time.Hour), Count: 1000},
-				{Date: time.Now(), Count: 1500},
+				{Date: time.Now().Add(-24 * time.Hour), Count: 1000, Delta: 0},
+				{Date: time.Now(), Count: 1500, Delta: 500},
 			},
 		},
 		{
@@ -24,7 +24,7 @@ func TestGenerateHTMLReport(t *testing.T) {
 			Name:  "Test Printer 2",
 			Model: "Kyocera ECOSYS M3045dn",
 			History: []storage.Snapshot{
-				{Date: time.Now(), Count: 50000},
+				{Date: time.Now(), Count: 50000, Delta: 0},
 			},
 			Thresholds: storage.ThresholdConfig{
 				Enabled:  true,
@@ -105,21 +105,33 @@ func TestFormatNumber(t *testing.T) {
 	}
 }
 
-func TestFormatDelta(t *testing.T) {
-	tests := []struct {
-		input int
-		want  string
-	}{
-		{0, "—"},
-		{500, "+500"},
-		{-100, "-100"},
+func TestDeltasFormatting(t *testing.T) {
+	// Просто проверяем, что buildHTML корректно рендерит дельты
+	printers := []storage.Printer{
+		{
+			IP:    "192.168.1.100",
+			Name:  "Test",
+			Model: "Test Model",
+			History: []storage.Snapshot{
+				{Date: time.Now().Add(-2 * time.Hour), Count: 1000, Delta: 0},
+				{Date: time.Now().Add(-1 * time.Hour), Count: 1500, Delta: 500},
+				{Date: time.Now(), Count: 1503, Delta: 3},
+			},
+		},
 	}
 
-	for _, tt := range tests {
-		got := formatDelta(tt.input)
-		if got != tt.want {
-			t.Errorf("formatDelta(%d) = %s, want %s", tt.input, got, tt.want)
-		}
+	cfg := ReportConfig{Language: "ru", Theme: "light", Period: "all"}
+	html, err := GenerateHTMLReport(printers, cfg)
+	if err != nil {
+		t.Fatalf("ошибка генерации: %v", err)
+	}
+
+	// Проверяем, что в HTML есть обе дельты
+	if !strings.Contains(html, "+500") {
+		t.Error("HTML не содержит дельту +500")
+	}
+	if !strings.Contains(html, "+3") {
+		t.Error("HTML не содержит дельту +3")
 	}
 }
 
