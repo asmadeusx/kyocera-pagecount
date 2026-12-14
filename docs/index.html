@@ -1,18 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kyocera PageCount — Мониторинг счётчиков страниц принтеров</title>
-    <meta name="description"
-        content="Лёгкое desktop-приложение для мониторинга счётчиков страниц принтеров Kyocera по SNMP">
+    <title>Kyocera PageCount — мониторинг счётчиков страниц принтеров</title>
+    <meta name="description" content="Лёгкое desktop-приложение для учёта печати принтеров Kyocera по SNMP: колонки-даты, темпы печати, пороги, HTML-отчёты.">
     <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
-    <!-- Header -->
     <header class="site-header">
         <div class="container">
             <div class="logo">
@@ -21,10 +17,10 @@
             </div>
             <nav class="nav">
                 <a href="#features" data-i18n="nav_features">Возможности</a>
+                <a href="#timeline" data-i18n="nav_timeline">Темпы печати</a>
                 <a href="#install" data-i18n="nav_install">Установка</a>
                 <a href="#faq" data-i18n="nav_faq">FAQ</a>
-                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary"
-                    data-i18n="nav_download">Скачать</a>
+                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary" data-i18n="nav_download">Скачать</a>
             </nav>
             <div class="controls">
                 <button id="lang-toggle" class="btn-icon" title="Switch language">🌐 EN</button>
@@ -33,17 +29,13 @@
         </div>
     </header>
 
-    <!-- Hero -->
     <section class="hero">
         <div class="container">
             <h1 data-i18n="hero_title">Мониторинг счётчиков страниц принтеров Kyocera</h1>
-            <p class="hero-subtitle" data-i18n="hero_subtitle">Лёгкое desktop-приложение для учёта печати по SNMP. Без
-                облаков, без подписок, полный контроль.</p>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">Лёгкое desktop-приложение для учёта печати по SNMP: темпы печати по дням, пороги, отчёты. Без облаков и подписок.</p>
             <div class="hero-actions">
-                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary btn-large"
-                    data-i18n="hero_download">⬇ Скачать последнюю версию</a>
-                <a href="https://github.com/asmadeusx/kyocera-pagecount" class="btn btn-secondary btn-large"
-                    data-i18n="hero_github">⭐ GitHub</a>
+                <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" class="btn btn-primary btn-large" data-i18n="hero_download">⬇ Скачать последнюю версию</a>
+                <a href="https://github.com/asmadeusx/kyocera-pagecount" class="btn btn-secondary btn-large" data-i18n="hero_github">⭐ GitHub</a>
             </div>
             <div class="hero-image">
                 <img src="img/hero-main-window.png" alt="Kyocera PageCount — главное окно" class="screenshot">
@@ -51,73 +43,119 @@
         </div>
     </section>
 
-    <!-- Features -->
+    <section id="timeline" class="timeline-section">
+        <div class="container">
+            <h2 data-i18n="timeline_title">Темпы печати — по дням, наглядно</h2>
+            <p class="section-lead" data-i18n="timeline_lead">Последние 5 дней опросов — отдельными колонками: значение счётчика на тот день и прирост относительно предыдущего дня с данными.</p>
+            <div class="table-scroll demo-wrap">
+                <table class="demo-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="timeline_th_printer">Принтер</th>
+                            <th class="th-date">10.12.2026</th>
+                            <th class="th-date">13.12.2026</th>
+                            <th class="th-date">14.12.2026</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ECOSYS M2040dn</td>
+                            <td class="cell-value">40 211</td>
+                            <td class="cell-value">40 231 <span class="delta-pos">(+10)</span></td>
+                            <td class="cell-value">40 235 <span class="delta-pos">(+4)</span></td>
+                        </tr>
+                        <tr>
+                            <td>FS-4200DN</td>
+                            <td class="cell-value">187 281</td>
+                            <td class="cell-value">187 681 <span class="delta-pos">(+400)</span></td>
+                            <td class="cell-value">187 690 <span class="delta-pos">(+9)</span></td>
+                        </tr>
+                        <tr>
+                            <td>ECOSYS P3050dn</td>
+                            <td class="cell-empty">—</td>
+                            <td class="cell-value">370 864</td>
+                            <td class="cell-value">370 883 <span class="delta-pos">(+19)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="demo-note" data-i18n="timeline_note">Пример таблицы. В приложении колонки строятся по вашим реальным опросам.</p>
+            <ul class="timeline-points">
+                <li data-i18n="timeline_p1">Колонка «Счётчик» всегда показывает текущее значение; колонки-даты — историю последних 5 дней опросов с ротацией.</li>
+                <li data-i18n="timeline_p2">Прирост считается относительно предыдущего дня с опросом: при пропусках это прирост за весь промежуток, а не за сутки.</li>
+                <li data-i18n="timeline_p3">Несколько опросов в один день — одна колонка (последний снимок дня). День без данных у принтера — прочерк.</li>
+            </ul>
+        </div>
+    </section>
+
     <section id="features" class="features">
         <div class="container">
             <h2 data-i18n="features_title">Возможности</h2>
             <div class="features-grid">
                 <div class="feature-card">
                     <div class="feature-icon">📡</div>
-                    <h3 data-i18n="feature_snmp_title">SNMP-опрос</h3>
-                    <p data-i18n="feature_snmp_desc">Автоматическое получение счётчика страниц, имени и модели принтера
-                        по стандартному протоколу SNMP v2c</p>
+                    <h3 data-i18n="f_snmp_t">SNMP-опрос и автозаполнение</h3>
+                    <p data-i18n="f_snmp_d">Счётчик, имя и модель по SNMP v2c. Кнопка 🔍 заполняет имя и модель прямо в форме добавления принтера.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3 data-i18n="feature_history_title">История показаний</h3>
-                    <p data-i18n="feature_history_desc">Сохранение снимков счётчика с датами. Отслеживание дельты между
-                        опросами</p>
+                    <div class="feature-icon">📅</div>
+                    <h3 data-i18n="f_timeline_t">Колонки-даты</h3>
+                    <p data-i18n="f_timeline_d">Последние 5 дней опросов отдельными колонками: значение и прирост (+N). В приложении, отчёте и буфере обмена.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">✍️</div>
+                    <h3 data-i18n="f_comment_t">Комментарии и ручные поля</h3>
+                    <p data-i18n="f_comment_d">Статичная заметка к принтеру (кабинет, тонер). Введённые вручную имя и модель не затираются опросом.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🚦</div>
+                    <h3 data-i18n="f_status_t">Честные статусы</h3>
+                    <p data-i18n="f_status_d">«Требует обновления» при загрузке, «OK» или «Ошибка» после опроса. Приложение не выдаёт старые данные за свежие.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">⚠️</div>
-                    <h3 data-i18n="feature_thresholds_title">Пороги уведомлений</h3>
-                    <p data-i18n="feature_thresholds_desc">Настраиваемые пороги warning/critical. Цветовая подсветка в
-                        таблице и отчёте</p>
+                    <h3 data-i18n="f_thresholds_t">Пороги уведомлений</h3>
+                    <p data-i18n="f_thresholds_d">Настраиваемые warning/critical пороги с цветовой подсветкой строк в таблице и в отчёте.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">📄</div>
-                    <h3 data-i18n="feature_report_title">HTML-отчёты</h3>
-                    <p data-i18n="feature_report_desc">Генерация стилизованных отчётов с поддержкой печати. Экспорт в
-                        один клик</p>
+                    <h3 data-i18n="f_report_t">HTML-отчёты под печать</h3>
+                    <p data-i18n="f_report_d">Стилизованный отчёт с колонками-датами; при печати — альбомный A4 и светлая тема. Экспорт в один клик.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon">🌙</div>
-                    <h3 data-i18n="feature_theme_title">Тёмная тема</h3>
-                    <p data-i18n="feature_theme_desc">Светлая и тёмная темы. Переключение в один клик. Запоминание
-                        выбора</p>
+                    <h3 data-i18n="f_theme_t">Темы и локализация</h3>
+                    <p data-i18n="f_theme_d">Тёмная тема по умолчанию, светлая переключением. Русский и английский языки интерфейса и лендинга.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="feature-icon">💾</div>
-                    <h3 data-i18n="feature_portable_title">Портативный режим</h3>
-                    <p data-i18n="feature_portable_desc">Запуск с флешки без установки. Конфиг хранится рядом с
-                        приложением</p>
+                    <div class="feature-icon">🧳</div>
+                    <h3 data-i18n="f_portable_t">Портативный режим</h3>
+                    <p data-i18n="f_portable_d">Файл portable.flag рядом с .exe — конфиг и лог в папке приложения. Запуск с флешки без установки.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Screenshots -->
     <section class="screenshots">
         <div class="container">
             <h2 data-i18n="screenshots_title">Скриншоты</h2>
             <div class="screenshots-grid">
                 <div class="screenshot-card">
                     <img src="img/hero-main-window.png" alt="Главное окно">
-                    <p data-i18n="screenshot_main">Главное окно приложения</p>
+                    <p data-i18n="shot_main">Главное окно: колонки-даты, статусы, комментарии</p>
                 </div>
                 <div class="screenshot-card">
                     <img src="img/modal-add-printer.png" alt="Добавление принтера">
-                    <p data-i18n="screenshot_add">Добавление принтера с автозаполнением</p>
+                    <p data-i18n="shot_add">Форма принтера: автозаполнение, комментарий, пороги</p>
                 </div>
                 <div class="screenshot-card">
                     <img src="img/html-report.png" alt="HTML-отчёт">
-                    <p data-i18n="screenshot_report">HTML-отчёт для печати</p>
+                    <p data-i18n="shot_report">HTML-отчёт с колонками-датами</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Install -->
     <section id="install" class="install">
         <div class="container">
             <h2 data-i18n="install_title">Установка</h2>
@@ -125,99 +163,94 @@
                 <div class="step">
                     <div class="step-number">1</div>
                     <div class="step-content">
-                        <h3 data-i18n="install_step1_title">Скачайте архив</h3>
-                        <p data-i18n="install_step1_desc">Загрузите последний релиз со страницы <a
-                                href="https://github.com/asmadeusx/kyocera-pagecount/releases">GitHub Releases</a></p>
+                        <h3 data-i18n="inst1_t">Скачайте архив</h3>
+                        <p data-i18n="inst1_d">Последний релиз — на странице <a href="https://github.com/asmadeusx/kyocera-pagecount/releases">GitHub Releases</a>.</p>
                     </div>
                 </div>
                 <div class="step">
                     <div class="step-number">2</div>
                     <div class="step-content">
-                        <h3 data-i18n="install_step2_title">Распакуйте</h3>
-                        <p data-i18n="install_step2_desc">Распакуйте архив в любую папку. Для портативного режима
-                            создайте файл <code>portable.flag</code> рядом с <code>kyocera-pagecount.exe</code></p>
+                        <h3 data-i18n="inst2_t">Распакуйте</h3>
+                        <p data-i18n="inst2_d">В любую папку. Для портативного режима создайте пустой файл <code>portable.flag</code> рядом с <code>kyocera-pagecount.exe</code>.</p>
                     </div>
                 </div>
                 <div class="step">
                     <div class="step-number">3</div>
                     <div class="step-content">
-                        <h3 data-i18n="install_step3_title">Запустите</h3>
-                        <p data-i18n="install_step3_desc">Дважды кликните по <code>kyocera-pagecount.exe</code>. При
-                            первом запуске Windows может показать предупреждение — нажмите "Подробнее" → "Выполнить в
-                            любом случае"</p>
+                        <h3 data-i18n="inst3_t">Запустите</h3>
+                        <p data-i18n="inst3_d">Двойной клик по <code>kyocera-pagecount.exe</code>. При предупреждении SmartScreen: «Подробнее» → «Выполнить в любом случае».</p>
                     </div>
                 </div>
                 <div class="step">
                     <div class="step-number">4</div>
                     <div class="step-content">
-                        <h3 data-i18n="install_step4_title">Добавьте принтер</h3>
-                        <p data-i18n="install_step4_desc">Нажмите "+ Добавить принтер", введите IP-адрес, нажмите 🔍 для
-                            автозаполнения имени и модели</p>
+                        <h3 data-i18n="inst4_t">Добавьте принтер</h3>
+                        <p data-i18n="inst4_d">«+ Добавить принтер» → IP → 🔍 для автозаполнения имени и модели → «Сохранить». Имя берётся из поля sysName принтера.</p>
                     </div>
                 </div>
             </div>
             <div class="requirements">
-                <h3 data-i18n="requirements_title">Системные требования</h3>
+                <h3 data-i18n="req_title">Системные требования</h3>
                 <ul>
                     <li data-i18n="req_os">Windows 10/11 x64</li>
                     <li data-i18n="req_snmp">SNMP v2c на принтере (обычно включён по умолчанию)</li>
-                    <li data-i18n="req_network">Сетевой доступ к принтеру (локальная сеть)</li>
+                    <li data-i18n="req_net">Сетевой доступ к принтеру (локальная сеть)</li>
+                    <li data-i18n="req_sysname">Заполненное поле sysName в настройках SNMP принтера</li>
                 </ul>
             </div>
         </div>
     </section>
 
-    <!-- FAQ -->
     <section id="faq" class="faq">
         <div class="container">
             <h2 data-i18n="faq_title">Часто задаваемые вопросы</h2>
             <div class="faq-list">
                 <div class="faq-item">
-                    <h3 data-i18n="faq_q1">Работает ли с принтерами других производителей?</h3>
-                    <p data-i18n="faq_a1">Приложение разработано и тестировалось на принтерах Kyocera (ECOSYS M2040dn).
-                        Теоретически может работать с другими вендорами, использующими стандартный Printer MIB (RFC
-                        3805), но это не гарантируется.</p>
+                    <h3 data-i18n="faq_q1">Что означают колонки с датами и числа в скобках?</h3>
+                    <p data-i18n="faq_a1">Это последние 5 дней, в которые выполнялся опрос. В ячейке — значение счётчика на тот день и прирост (+N) относительно предыдущей колонки с данными. При пропусках дней прирост считается за весь промежуток между опросами.</p>
                 </div>
                 <div class="faq-item">
-                    <h3 data-i18n="faq_q2">Какой OID используется для счётчика страниц?</h3>
-                    <p data-i18n="faq_a2">Используется стандартный OID <code>1.3.6.1.2.1.43.10.2.1.4.1.1</code>
-                        (prtMarkerLifeCount) из Printer MIB. Это общий счётчик всех отпечатанных страниц.</p>
+                    <h3 data-i18n="faq_q2">Почему у части принтеров колонок меньше пяти?</h3>
+                    <p data-i18n="faq_a2">Колонки строятся по дням опросов. Принтер, добавленный недавно, ещё не накопил историю — недостающие дни показаны прочерком. Со временем окно выровняется до пяти колонок; далее старые дни будут ротироваться.</p>
                 </div>
                 <div class="faq-item">
-                    <h3 data-i18n="faq_q3">Где хранятся настройки?</h3>
-                    <p data-i18n="faq_a3">По умолчанию: <code>%APPDATA%\KyoceraPageCount\config.json</code>. В
-                        портативном режиме (при наличии файла <code>portable.flag</code>): в папке с приложением.</p>
+                    <h3 data-i18n="faq_q3">Почему статус «Требует обновления», хотя данные есть?</h3>
+                    <p data-i18n="faq_a3">При загрузке из конфига приложение не знает, доступен ли принтер сейчас. Статус «Требует обновления» означает: данные есть, но не подтверждены опросом в текущем запуске. После «Обновить всё» статус станет «OK» или «Ошибка».</p>
                 </div>
                 <div class="faq-item">
-                    <h3 data-i18n="faq_q4">How to enable SNMP on Kyocera printer?</h3>
-                    <p data-i18n="faq_a4">Open Command Center RX in browser (http://printer-IP), go to "Management
-                        Settings" → "SNMP", enable SNMPv1/v2c and set community string (default <code>public</code>).
-                        Also fill in the <strong>sysName</strong> field — this is the printer name that will be
-                        displayed in the application.</p>
+                    <h3 data-i18n="faq_q4">Можно ли задать имя и модель вручную?</h3>
+                    <p data-i18n="faq_a4">Да. Введённые вручную имя и модель фиксируются и не перезаписываются SNMP-опросом — полезно для старых моделей, где SNMP отдаёт общее описание. Пустые поля считаются авто и обновляются при опросах.</p>
                 </div>
                 <div class="faq-item">
-                    <h3 data-i18n="faq_q5">Приложение бесплатное?</h3>
-                    <p data-i18n="faq_a5">Да, проект полностью бесплатный и распространяется под лицензией GNU GPLv3.
-                        Исходный код доступен на GitHub.</p>
+                    <h3 data-i18n="faq_q5">Работает ли с принтерами других производителей?</h3>
+                    <p data-i18n="faq_a5">Приложение разработано и тестировалось на Kyocera (ECOSYS M2040dn, FS-4200DN, P3050dn и др.). Теоретически возможны другие вендоры со стандартным Printer MIB (RFC 3805), но это не гарантируется.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q6">Какой OID используется для счётчика страниц?</h3>
+                    <p data-i18n="faq_a6">Стандартный <code>1.3.6.1.2.1.43.10.2.1.4.1.1</code> (prtMarkerLifeCount) из Printer MIB — общий счётчик всех отпечатанных страниц, включая копии.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q7">Где хранятся настройки и как включить SNMP на принтере?</h3>
+                    <p data-i18n="faq_a7">Конфиг: <code>%APPDATA%\KyoceraPageCount\config.json</code>, либо папка приложения при наличии <code>portable.flag</code>. SNMP включается в Command Center RX: «Настройки управления» → «SNMP» → SNMPv1/v2c + community; там же заполните <strong>sysName</strong> — это имя принтера в приложении.</p>
+                </div>
+                <div class="faq-item">
+                    <h3 data-i18n="faq_q8">Приложение бесплатное?</h3>
+                    <p data-i18n="faq_a8">Да, полностью бесплатное, лицензия GNU GPLv3. Исходный код открыт на GitHub.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Footer -->
     <footer class="site-footer">
         <div class="container">
             <div class="footer-content">
                 <div class="footer-links">
                     <a href="https://github.com/asmadeusx/kyocera-pagecount" data-i18n="footer_github">GitHub</a>
-                    <a href="https://github.com/asmadeusx/kyocera-pagecount/releases"
-                        data-i18n="footer_releases">Releases</a>
-                    <a href="https://github.com/asmadeusx/kyocera-pagecount/blob/main/LICENSE"
-                        data-i18n="footer_license">Лицензия</a>
+                    <a href="https://github.com/asmadeusx/kyocera-pagecount/releases" data-i18n="footer_releases">Releases</a>
+                    <a href="https://github.com/asmadeusx/kyocera-pagecount/blob/main/LICENSE" data-i18n="footer_license">Лицензия</a>
                 </div>
                 <div class="footer-disclaimer">
-                    <p class="disclaimer" data-i18n="disclaimer">Kyocera PageCount — независимый проект. Kyocera®
-                        является зарегистрированной торговой маркой Kyocera Corporation.</p>
+                    <p class="disclaimer" data-i18n="disclaimer">Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.</p>
                     <p class="license">Licensed under GNU GPLv3</p>
                 </div>
             </div>
@@ -226,5 +259,4 @@
 
     <script src="js/app.js"></script>
 </body>
-
 </html>
