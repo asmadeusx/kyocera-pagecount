@@ -1,62 +1,45 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kyocera PageCount</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
     <div id="app">
-        <!-- Header -->
         <header>
             <h1>Kyocera PageCount</h1>
             <div class="header-actions">
                 <button id="btn-add" class="btn btn-primary">+ Добавить принтер</button>
                 <button id="btn-refresh-all" class="btn btn-secondary">🔄 Обновить всё</button>
                 <button id="btn-export" class="btn btn-secondary">📄 Экспорт HTML</button>
-                <button id="btn-settings" class="btn btn-secondary">⚙️ Настройки</button>
                 <button id="btn-copy" class="btn btn-secondary" title="Копировать таблицу">📋 Копировать</button>
+                <button id="btn-export-config" class="btn btn-secondary" title="Экспорт конфига">💾 Экспорт</button>
+                <button id="btn-import-config" class="btn btn-secondary" title="Импорт конфига">📂 Импорт</button>
+                <button id="btn-settings" class="btn btn-secondary">⚙️ Настройки</button>
             </div>
         </header>
 
-        <!-- Toolbar -->
         <div class="toolbar">
             <input type="text" id="search" placeholder="Поиск по имени, IP, модели..." class="search-input">
             <button id="btn-theme" class="btn-icon" title="Переключить тему">🌙</button>
         </div>
 
-        <!-- Main content -->
         <main>
-            <table id="printers-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th data-sort="name">Имя</th>
-                        <th data-sort="ip">IP</th>
-                        <th data-sort="model">Модель</th>
-                        <th data-sort="page_count">Счётчик</th>
-                        <th data-sort="delta">Дельта</th>
-                        <th>Статус</th>
-                        <th>Последний опрос</th>
-                        <th>Действия</th>
-                    </tr>
-                </thead>
-                <tbody id="printers-body">
-                    <!-- Заполняется через JS -->
-                </tbody>
-            </table>
+            <div class="table-scroll">
+                <table id="printers-table">
+                    <thead id="printers-head"></thead>
+                    <tbody id="printers-body"></tbody>
+                </table>
+            </div>
             <div id="empty-state" class="empty-state" style="display: none;">
                 <p>Список принтеров пуст. Добавьте первый принтер.</p>
             </div>
         </main>
 
-        <!-- Footer -->
         <footer>
-            <p class="disclaimer">Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой
-                маркой Kyocera Corporation.</p>
+            <p class="disclaimer">Kyocera PageCount — независимый проект. Kyocera® является зарегистрированной торговой маркой Kyocera Corporation.</p>
             <p class="license">Licensed under GNU GPLv3</p>
         </footer>
 
@@ -74,10 +57,9 @@
                             <label for="printer-ip">IP-адрес *</label>
                             <div class="input-with-button">
                                 <input type="text" id="printer-ip" required
-                                    pattern="^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$"
-                                    placeholder="192.168.1.100">
-                                <button type="button" id="btn-lookup" class="btn btn-secondary btn-small"
-                                    title="Найти принтер по SNMP">🔍</button>
+                                       pattern="^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$"
+                                       placeholder="192.168.1.100">
+                                <button type="button" id="btn-lookup" class="btn btn-secondary btn-small" title="Найти принтер по SNMP">🔍</button>
                             </div>
                             <small class="form-hint">Только локальные сети: 10.x.x.x, 172.16-31.x.x, 192.168.x.x</small>
                         </div>
@@ -99,8 +81,7 @@
                         </div>
                         <div class="form-group">
                             <label for="printer-comment">Комментарий</label>
-                            <textarea id="printer-comment" rows="2"
-                                placeholder="Напр.: в бухгалтерии, тонер меняли 01.10"></textarea>
+                            <textarea id="printer-comment" rows="2" placeholder="Напр.: в бухгалтерии, тонер меняли 01.10"></textarea>
                             <small class="form-hint">Свободная заметка. Не изменяется при опросе.</small>
                         </div>
                         <div class="form-group">
@@ -108,9 +89,7 @@
                                 <input type="checkbox" id="printer-thresholds-enabled">
                                 Включить уведомления о порогах
                             </label>
-                            <small class="form-hint">
-                                При превышении порога строка принтера подсветится в таблице и в отчёте.
-                            </small>
+                            <small class="form-hint">При превышении порога строка принтера подсветится в таблице и в отчёте.</small>
                         </div>
                         <div class="form-group thresholds-group locked" id="thresholds-group">
                             <div class="form-row">
@@ -120,12 +99,10 @@
                                 </div>
                                 <div>
                                     <label for="printer-threshold-critical">Критический (красный)</label>
-                                    <input type="number" id="printer-threshold-critical" value="100000" min="0"
-                                        disabled>
+                                    <input type="number" id="printer-threshold-critical" value="100000" min="0" disabled>
                                 </div>
                             </div>
                         </div>
-
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -175,11 +152,9 @@
             </div>
         </div>
 
-        <!-- Toast notifications -->
         <div id="toast-container" class="toast-container"></div>
     </div>
 
     <script src="js/app.js"></script>
 </body>
-
 </html>

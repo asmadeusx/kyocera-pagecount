@@ -9,14 +9,16 @@ import (
 )
 
 func TestGenerateHTMLReport(t *testing.T) {
+	now := time.Now()
 	printers := []storage.Printer{
 		{
 			IP:    "192.168.1.100",
 			Name:  "Test Printer 1",
 			Model: "Kyocera ECOSYS M2040dn",
 			History: []storage.Snapshot{
-				{Date: time.Now().Add(-24 * time.Hour), Count: 1000, Delta: 0},
-				{Date: time.Now(), Count: 1500, Delta: 500},
+				{Date: now.AddDate(0, 0, -2), Count: 1000},
+				{Date: now.AddDate(0, 0, -1), Count: 1500},
+				{Date: now, Count: 1503},
 			},
 		},
 		{
@@ -24,65 +26,35 @@ func TestGenerateHTMLReport(t *testing.T) {
 			Name:  "Test Printer 2",
 			Model: "Kyocera ECOSYS M3045dn",
 			History: []storage.Snapshot{
-				{Date: time.Now(), Count: 50000, Delta: 0},
+				{Date: now, Count: 50000},
 			},
-			Thresholds: storage.ThresholdConfig{
-				Enabled:  true,
-				Warning:  40000,
-				Critical: 60000,
-			},
+			Thresholds: storage.ThresholdConfig{Enabled: true, Warning: 40000, Critical: 60000},
 		},
 	}
 
-	config := ReportConfig{
-		Language: "ru",
-		Theme:    "light",
-		Period:   "all",
-	}
-
-	html, err := GenerateHTMLReport(printers, config)
+	html, err := GenerateHTMLReport(printers, ReportConfig{Language: "ru", Theme: "light", Period: "all"})
 	if err != nil {
 		t.Fatalf("ошибка генерации отчёта: %v", err)
 	}
 
-	// Проверяем, что HTML содержит нужные элементы
-	if !strings.Contains(html, "Test Printer 1") {
-		t.Error("HTML не содержит имя первого принтера")
+	for _, want := range []string{"Test Printer 1", "1 503", "+500", "+3", "warning", "Kyocera PageCount", "disclaimer"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("HTML не содержит %q", want)
+		}
 	}
-	if !strings.Contains(html, "1 500") {
-		t.Error("HTML не содержит отформатированный счётчик 1500")
-	}
-	if !strings.Contains(html, "+500") {
-		t.Error("HTML не содержит дельту +500")
-	}
-	if !strings.Contains(html, "warning") {
-		t.Error("HTML не содержит класс warning для второго принтера")
-	}
-	if !strings.Contains(html, "Kyocera PageCount") {
-		t.Error("HTML не содержит заголовок")
-	}
-	if !strings.Contains(html, "disclaimer") {
-		t.Error("HTML не содержит дисклеймер")
+	// У позднего принтера первые колонки-даты пустые
+	if !strings.Contains(html, "cell-empty") {
+		t.Error("HTML не содержит пустых ячеек для принтера без ранней истории")
 	}
 }
 
 func TestGenerateHTMLReportEnglish(t *testing.T) {
-	printers := []storage.Printer{}
-	config := ReportConfig{
-		Language: "en",
-		Theme:    "light",
-	}
-
-	html, err := GenerateHTMLReport(printers, config)
+	html, err := GenerateHTMLReport([]storage.Printer{}, ReportConfig{Language: "en", Theme: "light"})
 	if err != nil {
 		t.Fatalf("ошибка генерации отчёта: %v", err)
 	}
-
-	if !strings.Contains(html, "Report") {
-		t.Error("HTML не содержит английский заголовок")
-	}
-	if !strings.Contains(html, "Total printers") {
-		t.Error("HTML не содержит английскую метку")
+	if !strings.Contains(html, "Report") || !strings.Contains(html, "Total printers") {
+		t.Error("HTML не содержит английские строки")
 	}
 }
 
@@ -91,70 +63,49 @@ func TestFormatNumber(t *testing.T) {
 		input int
 		want  string
 	}{
-		{0, "0"},
-		{100, "100"},
-		{1000, "1 000"},
-		{1234567, "1 234 567"},
+		{0, "0"}, {100, "100"}, {1000, "1 000"}, {1234567, "1 234 567"},
 	}
-
 	for _, tt := range tests {
-		got := formatNumber(tt.input)
-		if got != tt.want {
+		if got := formatNumber(tt.input); got != tt.want {
 			t.Errorf("formatNumber(%d) = %s, want %s", tt.input, got, tt.want)
 		}
 	}
 }
 
-func TestDeltasFormatting(t *testing.T) {
-	// Просто проверяем, что buildHTML корректно рендерит дельты
+func TestTimelineColumns(t *testing.T) {
+	now := time.Now()
 	printers := []storage.Printer{
 		{
-			IP:    "192.168.1.100",
-			Name:  "Test",
-			Model: "Test Model",
+			IP:   "192.168.1.10",
+			Name: "A",
 			History: []storage.Snapshot{
-				{Date: time.Now().Add(-2 * time.Hour), Count: 1000, Delta: 0},
-				{Date: time.Now().Add(-1 * time.Hour), Count: 1500, Delta: 500},
-				{Date: time.Now(), Count: 1503, Delta: 3},
+				{Date: now.AddDate(0, 0, -1), Count: 40211},
+				{Date: now, Count: 40235},
 			},
 		},
 	}
-
-	cfg := ReportConfig{Language: "ru", Theme: "light", Period: "all"}
-	html, err := GenerateHTMLReport(printers, cfg)
+	html, err := GenerateHTMLReport(printers, ReportConfig{Language: "ru"})
 	if err != nil {
-		t.Fatalf("ошибка генерации: %v", err)
+		t.Fatalf("ошибка: %v", err)
 	}
-
-	// Проверяем, что в HTML есть обе дельты
-	if !strings.Contains(html, "+500") {
-		t.Error("HTML не содержит дельту +500")
+	if !strings.Contains(html, now.Format("02.01.2006")) {
+		t.Error("в заголовке нет сегодняшней даты")
 	}
-	if !strings.Contains(html, "+3") {
-		t.Error("HTML не содержит дельту +3")
+	if !strings.Contains(html, "40 235") || !strings.Contains(html, "(+24)") {
+		t.Error("ячейка должна содержать значение и дельту в скобках")
 	}
 }
 
 func TestGetRowClass(t *testing.T) {
 	p := storage.Printer{
-		Thresholds: storage.ThresholdConfig{
-			Enabled:  true,
-			Warning:  50000,
-			Critical: 100000,
-		},
-		History: []storage.Snapshot{
-			{Count: 75000},
-		},
+		Thresholds: storage.ThresholdConfig{Enabled: true, Warning: 50000, Critical: 100000},
+		History:    []storage.Snapshot{{Count: 75000}},
 	}
-
-	got := getRowClass(p)
-	if got != "warning" {
+	if got := getRowClass(p); got != "warning" {
 		t.Errorf("getRowClass() = %s, want warning", got)
 	}
-
 	p.History[0].Count = 150000
-	got = getRowClass(p)
-	if got != "critical" {
+	if got := getRowClass(p); got != "critical" {
 		t.Errorf("getRowClass() = %s, want critical", got)
 	}
 }
